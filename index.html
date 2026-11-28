@@ -1,0 +1,477 @@
+<!-- ... existing code ... -->
+    <title>10x22 2D Tetris Battle - Combo & Garbage Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS (サーバー不要のP2Pオンライン対戦用) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- ... existing code ... -->
+            <button id="mode-pvsp" class="cyber-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-users"></i> 1P vs 2P
+            </button>
+            <button id="mode-online" class="cyber-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-globe"></i> オンライン対戦
+            </button>
+            <span class="text-slate-600 mx-0.5">|</span>
+<!-- ... existing code ... -->
+            <button id="btn-restart" class="cyber-btn px-3 py-1.5 rounded-xl text-xs font-bold font-orbitron flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i> RESTART
+            </button>
+        </div>
+    </header>
+
+    <!-- オンライン対戦ロビーパネル（オンラインモード選択時のみ表示） -->
+    <div id="online-lobby" class="w-full max-w-6xl mx-auto mb-2 cyber-card p-3 rounded-2xl border-cyan-400/50 hidden">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping" id="online-status-dot"></span>
+                <div>
+                    <h3 class="font-bold text-sm text-cyan-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-satellite-dish"></i> オンライン対戦ロビー（P2P通信）
+                    </h3>
+                    <p id="online-status-text" class="text-xs text-slate-300">「部屋を作る」か、友達の4桁の合言葉を入力して「入室」してください。</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 部屋を作る側 -->
+                <button id="btn-create-room" class="cyber-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-door-open"></i> 部屋を作る
+                </button>
+                <div id="room-code-display" class="hidden items-center gap-1.5 bg-slate-950 border border-amber-400/60 px-3 py-1.5 rounded-xl">
+                    <span class="text-[11px] text-slate-400 font-bold">合言葉:</span>
+                    <span id="my-room-code" class="font-orbitron font-black text-base text-amber-300 tracking-widest">----</span>
+                    <button id="btn-copy-code" class="ml-1 text-xs text-cyan-400 hover:text-white px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30" title="合言葉をコピー">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
+                <span class="text-slate-600 text-xs font-bold">または</span>
+
+                <!-- 部屋に入る側 -->
+                <div class="flex items-center gap-1.5">
+                    <input id="input-room-code" type="text" maxlength="4" inputmode="numeric" placeholder="4桁の数字" class="w-24 bg-slate-950 border border-fuchsia-500/50 text-center font-orbitron font-bold text-sm text-fuchsia-300 rounded-xl px-2 py-1.5 outline-none focus:border-fuchsia-400">
+                    <button id="btn-join-room" class="cyber-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-to-bracket"></i> 入室する
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ステータス & AIスピードバー -->
+<!-- ... existing code ... -->
+        class PlayerEngine {
+            constructor(id, isAI, prefix) {
+                this.id = id;
+                this.isAI = isAI;
+                this.isRemote = false; // オンライン対戦相手（ネットワーク同期）フラグ
+                this.prefix = prefix;
+                this.opponent = null;
+<!-- ... existing code ... -->
+            setControllerType(isAI, isRemote = false) {
+                this.isAI = isAI;
+                this.isRemote = isRemote;
+
+                if (isRemote) {
+                    this.badge.textContent = `ONLINE RIVAL`;
+                    this.badge.className = `px-2 py-0.5 rounded text-[10px] font-black font-orbitron bg-emerald-500/20 text-emerald-400 border border-emerald-400/40`;
+                } else {
+                    this.badge.textContent = isAI ? `AI ${this.id}` : (currentMode === 'online' ? `YOU (1P)` : `PLAYER ${this.id}`);
+                    this.badge.className = isAI 
+                        ? `px-2 py-0.5 rounded text-[10px] font-black font-orbitron ${this.id === 1 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-400/40' : 'bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-400/40'}`
+                        : `px-2 py-0.5 rounded text-[10px] font-black font-orbitron bg-amber-500/20 text-amber-400 border border-amber-400/40`;
+                }
+
+                const touchPad = document.getElementById(`${this.prefix}-touch-pad`);
+                touchPad.style.opacity = (isAI || isRemote) ? '0.35' : '1';
+
+                if (this.isAI && !this.isRemote && this.currentPiece && !this.toppedOut) {
+                    this.aiTarget = this.calculateBestMove();
+                    this.aiStuckCounter = 0;
+                }
+            }
+<!-- ... existing code ... -->
+            handleAttackAndOffset(attackLines) {
+                if (this.isRemote) return;
+                let remainingAttack = attackLines;
+
+                if (this.pendingGarbage > 0) {
+                    const offset = Math.min(this.pendingGarbage, remainingAttack);
+                    this.pendingGarbage -= offset;
+                    remainingAttack -= offset;
+                    this.updateGarbageUI();
+                }
+
+                if (remainingAttack > 0 && this.opponent && !this.opponent.toppedOut) {
+                    this.sentLines += remainingAttack;
+                    if (currentMode === 'online' && onlineManager.isConnected()) {
+                        onlineManager.sendGarbage(remainingAttack);
+                    } else {
+                        this.opponent.receiveGarbage(remainingAttack);
+                    }
+                }
+            }
+<!-- ... existing code ... -->
+            stepAI() {
+                if (!this.isAI || this.isRemote || !this.currentPiece || this.toppedOut) return;
+
+                if (!this.aiTarget) {
+<!-- ... existing code ... -->
+            stepGravity() {
+                if (this.toppedOut || !this.currentPiece || this.isRemote) return;
+                if (!this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, this.currentPiece.y + 1)) {
+                    this.lockPiece();
+                } else {
+                    this.currentPiece.y++;
+                    this.lastActionWasRotation = false;
+                }
+            }
+
+            // オンライン相手からの受信データで盤面を描画用に同期
+            applyRemoteSnapshot(data) {
+                this.grid = data.grid;
+                this.score = data.score;
+                this.lines = data.lines;
+                this.sentLines = data.sentLines;
+                this.level = data.level;
+                this.combo = data.combo;
+                this.pendingGarbage = data.pendingGarbage;
+                this.toppedOut = data.toppedOut;
+                this.holdPieceType = data.holdPieceType;
+                this.currentPiece = data.currentPiece;
+                if (data.nextPieceType) {
+                    this.nextPiece = { type: data.nextPieceType };
+                    this.drawNextPiece();
+                }
+                this.drawHoldPiece();
+                this.updateUI();
+            }
+
+            getSnapshot() {
+                return {
+                    grid: this.grid,
+                    score: this.score,
+                    lines: this.lines,
+                    sentLines: this.sentLines,
+                    level: this.level,
+                    combo: this.combo,
+                    pendingGarbage: this.pendingGarbage,
+                    toppedOut: this.toppedOut,
+                    holdPieceType: this.holdPieceType,
+                    nextPieceType: this.nextPiece ? this.nextPiece.type : null,
+                    currentPiece: this.currentPiece
+                };
+            }
+<!-- ... existing code ... -->
+        const p1 = new PlayerEngine(1, true, 'p1');
+        const p2 = new PlayerEngine(2, true, 'p2');
+        p1.setOpponent(p2);
+        p2.setOpponent(p1);
+
+        // ==========================================
+        // PeerJS オンライン対戦マネージャー
+        // ==========================================
+        class OnlineMatchManager {
+            constructor() {
+                this.peer = null;
+                this.conn = null;
+                this.isHost = false;
+                this.roomCode = null;
+                this.syncInterval = null;
+                this.idPrefix = 'tetris10x22-room-';
+            }
+
+            isConnected() {
+                return this.conn && this.conn.open;
+            }
+
+            updateStatus(text, colorClass = 'bg-amber-400') {
+                const statusEl = document.getElementById('online-status-text');
+                const dotEl = document.getElementById('online-status-dot');
+                if (statusEl) statusEl.textContent = text;
+                if (dotEl) dotEl.className = `w-3 h-3 rounded-full ${colorClass}`;
+            }
+
+            cleanup() {
+                if (this.syncInterval) {
+                    clearInterval(this.syncInterval);
+                    this.syncInterval = null;
+                }
+                if (this.conn) {
+                    this.conn.close();
+                    this.conn = null;
+                }
+                if (this.peer) {
+                    this.peer.destroy();
+                    this.peer = null;
+                }
+                document.getElementById('room-code-display').classList.add('hidden');
+                document.getElementById('room-code-display').classList.remove('flex');
+            }
+
+            createRoom() {
+                if (typeof Peer === 'undefined') {
+                    this.updateStatus('通信ライブラリの読み込みに失敗しました。再読み込みしてください。', 'bg-rose-500');
+                    return;
+                }
+                this.cleanup();
+                this.isHost = true;
+                this.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+                const peerId = this.idPrefix + this.roomCode;
+
+                this.updateStatus('部屋を作成中...', 'bg-amber-400 animate-ping');
+                this.peer = new Peer(peerId);
+
+                this.peer.on('open', () => {
+                    document.getElementById('my-room-code').textContent = this.roomCode;
+                    const disp = document.getElementById('room-code-display');
+                    disp.classList.remove('hidden');
+                    disp.classList.add('flex');
+                    this.updateStatus(`合言葉【 ${this.roomCode} 】を友達に教えてください！入室待ち中...`, 'bg-amber-400 animate-pulse');
+                });
+
+                this.peer.on('connection', (connection) => {
+                    this.conn = connection;
+                    this.setupConnectionEvents();
+                });
+
+                this.peer.on('error', (err) => {
+                    if (err.type === 'unavailable-id') {
+                        this.createRoom(); // ID重複時は再生成
+                    } else {
+                        this.updateStatus(`接続エラー: ${err.type}`, 'bg-rose-500');
+                    }
+                });
+            }
+
+            joinRoom(code) {
+                const cleanCode = (code || '').trim();
+                if (!/^\d{4}$/.test(cleanCode)) {
+                    this.updateStatus('4桁の数字の合言葉を入力してください。', 'bg-rose-500');
+                    return;
+                }
+                if (typeof Peer === 'undefined') {
+                    this.updateStatus('通信ライブラリの読み込みに失敗しました。', 'bg-rose-500');
+                    return;
+                }
+
+                this.cleanup();
+                this.isHost = false;
+                this.roomCode = cleanCode;
+                this.updateStatus(`合言葉【 ${cleanCode} 】の部屋に接続中...`, 'bg-amber-400 animate-ping');
+
+                this.peer = new Peer();
+                this.peer.on('open', () => {
+                    const targetId = this.idPrefix + cleanCode;
+                    this.conn = this.peer.connect(targetId, { reliable: true });
+                    this.setupConnectionEvents();
+                });
+
+                this.peer.on('error', (err) => {
+                    this.updateStatus(`部屋が見つからないか接続に失敗しました (${err.type})`, 'bg-rose-500');
+                });
+            }
+
+            setupConnectionEvents() {
+                this.conn.on('open', () => {
+                    this.updateStatus(`マッチング成立！オンライン対戦スタート！（合言葉: ${this.roomCode}）`, 'bg-emerald-400');
+                    if (this.isHost) {
+                        this.conn.send({ type: 'start', rule: currentRule });
+                        restartGame();
+                    }
+                    this.startSyncLoop();
+                });
+
+                this.conn.on('data', (msg) => {
+                    if (!msg || !msg.type) return;
+
+                    if (msg.type === 'start') {
+                        if (msg.rule && msg.rule !== currentRule) {
+                            currentRule = msg.rule;
+                            document.getElementById('rule-score').classList.toggle('cyber-btn-active', currentRule === 'score');
+                            document.getElementById('rule-endless').classList.toggle('cyber-btn-active', currentRule === 'endless');
+                        }
+                        restartGame();
+                    } else if (msg.type === 'restart') {
+                        restartGame();
+                    } else if (msg.type === 'state') {
+                        p2.applyRemoteSnapshot(msg.payload);
+                    } else if (msg.type === 'garbage') {
+                        p1.receiveGarbage(msg.amount);
+                        p1.showCallout('', -1, msg.amount, 'text-rose-400');
+                    }
+                });
+
+                this.conn.on('close', () => {
+                    this.updateStatus('相手との通信が切断されました。', 'bg-rose-500');
+                    if (this.syncInterval) clearInterval(this.syncInterval);
+                });
+            }
+
+            startSyncLoop() {
+                if (this.syncInterval) clearInterval(this.syncInterval);
+                // 1秒間に15回、自分の盤面状態を相手に送信
+                this.syncInterval = setInterval(() => {
+                    if (this.isConnected() && currentMode === 'online') {
+                        this.conn.send({
+                            type: 'state',
+                            payload: p1.getSnapshot()
+                        });
+                    }
+                }, 66);
+            }
+
+            sendGarbage(amount) {
+                if (this.isConnected()) {
+                    this.conn.send({ type: 'garbage', amount: amount });
+                }
+            }
+
+            sendRestart() {
+                if (this.isConnected()) {
+                    this.conn.send({ type: 'restart' });
+                }
+            }
+        }
+
+        const onlineManager = new OnlineMatchManager();
+
+        let lastLoopTime = null;
+<!-- ... existing code ... -->
+        function updateGameMode(mode) {
+            const prevMode = currentMode;
+            currentMode = mode;
+
+            document.getElementById('mode-aivsai').classList.toggle('cyber-btn-active', mode === 'aivsai');
+            document.getElementById('mode-pvsai').classList.toggle('cyber-btn-active', mode === 'pvsai');
+            document.getElementById('mode-pvsp').classList.toggle('cyber-btn-active', mode === 'pvsp');
+            document.getElementById('mode-online').classList.toggle('cyber-btn-active', mode === 'online');
+
+            const lobby = document.getElementById('online-lobby');
+            if (mode === 'online') {
+                lobby.classList.remove('hidden');
+            } else {
+                lobby.classList.add('hidden');
+                if (prevMode === 'online') {
+                    onlineManager.cleanup();
+                }
+            }
+
+            const p1Guide = document.getElementById('p1-guide');
+            const p2Guide = document.getElementById('p2-guide');
+
+            if (mode === 'aivsai') {
+                p1.setControllerType(true, false);
+                p2.setControllerType(true, false);
+                p1Guide.innerHTML = `AI 1 自動操作中（観戦モード）`;
+                p2Guide.innerHTML = `AI 2 自動操作中（観戦モード）`;
+            } else if (mode === 'pvsai') {
+                p1.setControllerType(false, false);
+                p2.setControllerType(true, false);
+                p1Guide.innerHTML = `キーボード: ←→/AD移動 | Q/E/W回転 | Z変更 | Space落下<br><span class="text-cyan-300">📱タッチ: 盤面スワイプ移動 / タップ回転 / 上スワイプ変更 / 下フリック落下</span>`;
+                p2Guide.innerHTML = `AI 2 対戦相手（お邪魔攻撃に注意！）`;
+            } else if (mode === 'pvsp') {
+                p1.setControllerType(false, false);
+                p2.setControllerType(false, false);
+                p1Guide.innerHTML = `1P: A/D移動 | Q/E/W回転 | Z変更 | Space落下 | <span class="text-cyan-300">📱盤面タッチ対応</span>`;
+                p2Guide.innerHTML = `2P: ←→移動 | N/M回転 | Shift変更 | Enter落下 | <span class="text-fuchsia-300">📱盤面タッチ対応</span>`;
+            } else if (mode === 'online') {
+                p1.setControllerType(false, false);
+                p2.setControllerType(false, true);
+                p1Guide.innerHTML = `【あなた (1P)】←→/AD移動 | Q/E/W回転 | Z変更 | Space落下 | <span class="text-cyan-300">📱盤面タッチ対応</span>`;
+                p2Guide.innerHTML = `【オンライン対戦相手】リアルタイム通信同期`;
+            }
+
+            restartGame();
+            focusGame();
+        }
+<!-- ... existing code ... -->
+            if (isPaused || isGameOver) return;
+
+            if (currentMode === 'pvsai' || currentMode === 'online') {
+                if (!p1.isAI && !p1.isRemote) {
+                    if (code === 'ArrowLeft' || code === 'KeyA') p1.moveLeft();
+                    else if (code === 'ArrowRight' || code === 'KeyD') p1.moveRight();
+                    else if (code === 'ArrowDown' || code === 'KeyS') p1.softDrop();
+                    else if (code === 'KeyQ') p1.rotate(false);
+                    else if (code === 'KeyE' || code === 'KeyW' || code === 'ArrowUp') p1.rotate(true);
+                    else if (code === 'KeyZ' || code === 'KeyC' || code === 'ShiftLeft' || code === 'ShiftRight') p1.holdPiece();
+                    else if (code === 'Space') p1.hardDrop();
+                }
+            } else if (currentMode === 'pvsp') {
+<!-- ... existing code ... -->
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    focusGame();
+                    if (engine.isAI || engine.isRemote) return;
+                    fn();
+
+                    if (repeatable) {
+                        clearRepeat();
+                        repeatTimer = setTimeout(() => {
+                            repeatInterval = setInterval(() => {
+                                if (!engine.isAI && !engine.isRemote) fn();
+                            }, 65);
+                        }, 180);
+                    }
+                });
+<!-- ... existing code ... -->
+            canvas.addEventListener('touchstart', (e) => {
+                if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
+                if (e.touches.length > 0) {
+<!-- ... existing code ... -->
+            canvas.addEventListener('touchmove', (e) => {
+                if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
+                if (e.touches.length > 0) {
+<!-- ... existing code ... -->
+            canvas.addEventListener('touchend', (e) => {
+                if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
+                if (e.changedTouches.length > 0) {
+<!-- ... existing code ... -->
+        // モード・システムボタン
+        document.getElementById('mode-aivsai').addEventListener('click', () => updateGameMode('aivsai'));
+        document.getElementById('mode-pvsai').addEventListener('click', () => updateGameMode('pvsai'));
+        document.getElementById('mode-pvsp').addEventListener('click', () => updateGameMode('pvsp'));
+        document.getElementById('mode-online').addEventListener('click', () => updateGameMode('online'));
+
+        // オンラインロビー操作ボタン
+        document.getElementById('btn-create-room').addEventListener('click', () => {
+            onlineManager.createRoom();
+            focusGame();
+        });
+
+        document.getElementById('btn-join-room').addEventListener('click', () => {
+            const code = document.getElementById('input-room-code').value;
+            onlineManager.joinRoom(code);
+            focusGame();
+        });
+
+        document.getElementById('btn-copy-code').addEventListener('click', () => {
+            const code = document.getElementById('my-room-code').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            onlineManager.updateStatus(`合言葉【 ${code} 】をクリップボードにコピーしました！`, 'bg-cyan-400');
+            focusGame();
+        });
+
+        document.getElementById('rule-score').addEventListener('click', () => updateGameRule('score'));
+        document.getElementById('rule-endless').addEventListener('click', () => updateGameRule('endless'));
+
+        document.getElementById('btn-bgm').addEventListener('click', () => {
+            soundEngine.toggle();
+            focusGame();
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            restartGame();
+            if (currentMode === 'online' && onlineManager.isConnected()) {
+                onlineManager.sendRestart();
+            }
+        });
+<!-- ... existing code ... -->
