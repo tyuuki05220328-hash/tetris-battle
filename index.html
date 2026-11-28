@@ -156,20 +156,27 @@
 
     <!-- オンライン対戦ロビーパネル（オンラインモード選択時のみ表示） -->
     <div id="online-lobby" class="w-full max-w-6xl mx-auto mb-2 cyber-card p-3 rounded-2xl border-cyan-400/50 hidden">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-3">
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping" id="online-status-dot"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-400 animate-pulse" id="online-status-dot"></span>
                 <div>
                     <h3 class="font-bold text-sm text-cyan-300 flex items-center gap-1.5">
                         <i class="fa-solid fa-satellite-dish"></i> オンライン対戦ロビー（P2P通信）
                     </h3>
-                    <p id="online-status-text" class="text-xs text-slate-300">「部屋を作る」か、友達の4桁の合言葉を入力して「入室」してください。</p>
+                    <p id="online-status-text" class="text-xs text-slate-300">マッチングするまで試合は始まりません。「フリーマッチ」または「合言葉」で対戦相手を探してください。</p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <!-- 合言葉なしフリーマッチ -->
+                <button id="btn-free-match" class="px-3.5 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 border border-emerald-300/60 shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-shuffle"></i> フリーマッチ（合言葉なし）
+                </button>
+
+                <span class="text-slate-600 text-xs font-bold">|</span>
+
                 <!-- 部屋を作る側 -->
-                <button id="btn-create-room" class="cyber-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <button id="btn-create-room" class="cyber-btn px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
                     <i class="fa-solid fa-door-open"></i> 部屋を作る
                 </button>
                 <div id="room-code-display" class="hidden items-center gap-1.5 bg-slate-950 border border-amber-400/60 px-3 py-1.5 rounded-xl">
@@ -180,13 +187,11 @@
                     </button>
                 </div>
 
-                <span class="text-slate-600 text-xs font-bold">または</span>
-
                 <!-- 部屋に入る側 -->
                 <div class="flex items-center gap-1.5">
-                    <input id="input-room-code" type="text" maxlength="4" inputmode="numeric" placeholder="4桁の数字" class="w-24 bg-slate-950 border border-fuchsia-500/50 text-center font-orbitron font-bold text-sm text-fuchsia-300 rounded-xl px-2 py-1.5 outline-none focus:border-fuchsia-400">
-                    <button id="btn-join-room" class="cyber-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-right-to-bracket"></i> 入室する
+                    <input id="input-room-code" type="text" maxlength="4" inputmode="numeric" placeholder="4桁合言葉" class="w-24 bg-slate-950 border border-fuchsia-500/50 text-center font-orbitron font-bold text-sm text-fuchsia-300 rounded-xl px-2 py-1.5 outline-none focus:border-fuchsia-400">
+                    <button id="btn-join-room" class="cyber-btn px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-to-bracket"></i> 入室
                     </button>
                 </div>
             </div>
@@ -469,24 +474,18 @@
 
                 // コロブチカ風メロディ & ベース (周波数Hz, 長さ[16分音符単位])
                 this.scoreData = [
-                    // 1-2小節
                     [659.25, 4, 164.81], [493.88, 2, 164.81], [523.25, 2, 164.81], [587.33, 4, 164.81], [523.25, 2, 164.81], [493.88, 2, 164.81],
                     [440.00, 4, 110.00], [440.00, 2, 110.00], [523.25, 2, 130.81], [659.25, 4, 110.00], [587.33, 2, 110.00], [523.25, 2, 110.00],
-                    // 3-4小節
                     [493.88, 6, 123.47], [523.25, 2, 123.47], [587.33, 4, 146.83], [659.25, 4, 164.81],
                     [523.25, 4, 110.00], [440.00, 4, 110.00], [440.00, 4, 110.00], [0, 4, 0],
-                    // 5-6小節
                     [0, 2, 0], [587.33, 4, 146.83], [698.46, 2, 174.61], [880.00, 4, 146.83], [783.99, 2, 146.83], [698.46, 2, 146.83],
                     [659.25, 6, 130.81], [523.25, 2, 130.81], [659.25, 4, 130.81], [587.33, 2, 130.81], [523.25, 2, 130.81],
-                    // 7-8小節
                     [493.88, 4, 123.47], [493.88, 2, 123.47], [523.25, 2, 123.47], [587.33, 4, 146.83], [659.25, 4, 164.81],
                     [523.25, 4, 110.00], [440.00, 4, 110.00], [440.00, 4, 110.00], [0, 4, 0],
-                    // Bメロ (9-12小節)
                     [659.25, 8, 164.81], [523.25, 8, 130.81],
                     [587.33, 8, 146.83], [493.88, 8, 123.47],
                     [523.25, 8, 130.81], [440.00, 8, 110.00],
                     [415.30, 8, 103.83], [493.88, 4, 123.47], [0, 4, 0],
-                    // Bメロ後半 (13-16小節)
                     [659.25, 8, 164.81], [523.25, 8, 130.81],
                     [587.33, 8, 146.83], [493.88, 8, 123.47],
                     [523.25, 4, 130.81], [659.25, 4, 164.81], [880.00, 8, 220.00],
@@ -771,6 +770,7 @@
         let aiSpeedLevel = 5;
         let isPaused = false;
         let isGameOver = false;
+        let isWaitingOnlineMatch = false; // オンラインマッチング待機中フラグ
 
         // ==========================================
         // プレイヤークラス (1P / 2P / AI / オンライン相手)
@@ -925,7 +925,7 @@
             }
 
             moveLeft() {
-                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.toppedOut || !this.currentPiece || isWaitingOnlineMatch) return false;
                 if (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x - 1, this.currentPiece.y)) {
                     this.currentPiece.x--;
                     this.lastActionWasRotation = false;
@@ -936,7 +936,7 @@
             }
 
             moveRight() {
-                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.toppedOut || !this.currentPiece || isWaitingOnlineMatch) return false;
                 if (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x + 1, this.currentPiece.y)) {
                     this.currentPiece.x++;
                     this.lastActionWasRotation = false;
@@ -947,7 +947,7 @@
             }
 
             rotate(clockwise = true) {
-                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.toppedOut || !this.currentPiece || isWaitingOnlineMatch) return false;
                 const rotated = this.rotateMatrix(this.currentPiece.matrix, clockwise ? 1 : -1);
                 const kicks = [0, -1, 1, -2, 2];
                 for (const kick of kicks) {
@@ -963,7 +963,7 @@
             }
 
             softDrop() {
-                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.toppedOut || !this.currentPiece || isWaitingOnlineMatch) return false;
                 if (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, this.currentPiece.y + 1)) {
                     this.currentPiece.y++;
                     this.score += 1;
@@ -977,7 +977,7 @@
             }
 
             hardDrop() {
-                if (this.toppedOut || !this.currentPiece) return;
+                if (this.toppedOut || !this.currentPiece || isWaitingOnlineMatch) return;
                 const startY = this.currentPiece.y;
                 let dropDist = 0;
 
@@ -1007,7 +1007,7 @@
             }
 
             holdPiece() {
-                if (this.toppedOut || !this.currentPiece || !this.canHold) return false;
+                if (this.toppedOut || !this.currentPiece || !this.canHold || isWaitingOnlineMatch) return false;
                 const currentType = this.currentPiece.type;
                 if (!this.isAI) soundEngine.playSFX('hold');
 
@@ -1573,7 +1573,18 @@
                     }
                 }
 
-                if (this.toppedOut) {
+                // オンラインマッチング待機中オーバーレイ表示
+                if (isWaitingOnlineMatch && currentMode === 'online') {
+                    ctx.fillStyle = 'rgba(9, 13, 22, 0.78)';
+                    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                    ctx.fillStyle = this.id === 1 ? '#38bdf8' : '#34d399';
+                    ctx.font = '900 14px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(this.id === 1 ? 'READY' : 'WAITING...', this.canvas.width / 2, this.canvas.height / 2 - 8);
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.font = '700 11px "Noto Sans JP", sans-serif';
+                    ctx.fillText(this.id === 1 ? 'マッチング成立で開始' : '対戦相手を待機中...', this.canvas.width / 2, this.canvas.height / 2 + 14);
+                } else if (this.toppedOut) {
                     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
                     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
                     ctx.fillStyle = '#f43f5e';
@@ -1621,7 +1632,7 @@
         p2.setOpponent(p1);
 
         // ==========================================
-        // PeerJS オンライン対戦マネージャー
+        // PeerJS オンライン対戦マネージャー（フリーマッチ＆合言葉対応）
         // ==========================================
         class OnlineMatchManager {
             constructor() {
@@ -1631,6 +1642,7 @@
                 this.roomCode = null;
                 this.syncInterval = null;
                 this.idPrefix = 'tetris10x22-room-';
+                this.freeMatchSlots = ['free-1', 'free-2', 'free-3'];
             }
 
             isConnected() {
@@ -1661,12 +1673,65 @@
                 document.getElementById('room-code-display').classList.remove('flex');
             }
 
+            // 合言葉なしの自動フリーマッチ
+            startFreeMatch(slotIndex = 0) {
+                if (typeof Peer === 'undefined') {
+                    this.updateStatus('通信ライブラリの読み込みに失敗しました。再読み込みしてください。', 'bg-rose-500');
+                    return;
+                }
+                if (slotIndex === 0) {
+                    this.cleanup();
+                    isWaitingOnlineMatch = true;
+                }
+
+                const slotName = this.freeMatchSlots[slotIndex % this.freeMatchSlots.length];
+                const slotPeerId = this.idPrefix + slotName;
+                this.roomCode = 'FREE';
+                this.updateStatus('フリーマッチの対戦相手を探しています...', 'bg-emerald-400 animate-ping');
+
+                // まず待機ホストとしてスロット確保を試みる
+                const hostPeer = new Peer(slotPeerId);
+
+                hostPeer.on('open', () => {
+                    // 空きスロットがあったのでホストとして相手を待つ
+                    this.peer = hostPeer;
+                    this.isHost = true;
+                    this.updateStatus('フリーマッチ待機中！他のプレイヤーが入ると自動で試合が始まります...', 'bg-emerald-400 animate-pulse');
+
+                    this.peer.on('connection', (connection) => {
+                        this.conn = connection;
+                        this.setupConnectionEvents();
+                    });
+                });
+
+                hostPeer.on('error', (err) => {
+                    hostPeer.destroy();
+                    if (err.type === 'unavailable-id') {
+                        // すでに誰かが待機中！ゲストとしてそのスロットに接続する
+                        this.isHost = false;
+                        this.updateStatus('待機中のプレイヤーを発見！接続しています...', 'bg-cyan-400 animate-ping');
+                        this.peer = new Peer();
+                        this.peer.on('open', () => {
+                            this.conn = this.peer.connect(slotPeerId, { reliable: true });
+                            this.setupConnectionEvents();
+                        });
+                        this.peer.on('error', () => {
+                            // 入れ違いで埋まった場合は次のスロットを試す
+                            this.startFreeMatch(slotIndex + 1);
+                        });
+                    } else {
+                        this.updateStatus(`通信エラー: ${err.type}`, 'bg-rose-500');
+                    }
+                });
+            }
+
             createRoom() {
                 if (typeof Peer === 'undefined') {
                     this.updateStatus('通信ライブラリの読み込みに失敗しました。再読み込みしてください。', 'bg-rose-500');
                     return;
                 }
                 this.cleanup();
+                isWaitingOnlineMatch = true;
                 this.isHost = true;
                 this.roomCode = String(Math.floor(1000 + Math.random() * 9000));
                 const peerId = this.idPrefix + this.roomCode;
@@ -1708,6 +1773,7 @@
                 }
 
                 this.cleanup();
+                isWaitingOnlineMatch = true;
                 this.isHost = false;
                 this.roomCode = cleanCode;
                 this.updateStatus(`合言葉【 ${cleanCode} 】の部屋に接続中...`, 'bg-amber-400 animate-ping');
@@ -1726,10 +1792,13 @@
 
             setupConnectionEvents() {
                 this.conn.on('open', () => {
-                    this.updateStatus(`マッチング成立！オンライン対戦スタート！（合言葉: ${this.roomCode}）`, 'bg-emerald-400');
+                    isWaitingOnlineMatch = false;
+                    const matchLabel = this.roomCode === 'FREE' ? 'フリーマッチ' : `合言葉: ${this.roomCode}`;
+                    this.updateStatus(`マッチング成立！オンライン対戦スタート！（${matchLabel}）`, 'bg-emerald-400');
+
                     if (this.isHost) {
                         this.conn.send({ type: 'start', rule: currentRule });
-                        restartGame();
+                        restartGame(false);
                     }
                     this.startSyncLoop();
                 });
@@ -1738,14 +1807,16 @@
                     if (!msg || !msg.type) return;
 
                     if (msg.type === 'start') {
+                        isWaitingOnlineMatch = false;
                         if (msg.rule && msg.rule !== currentRule) {
                             currentRule = msg.rule;
                             document.getElementById('rule-score').classList.toggle('cyber-btn-active', currentRule === 'score');
                             document.getElementById('rule-endless').classList.toggle('cyber-btn-active', currentRule === 'endless');
                         }
-                        restartGame();
+                        restartGame(false);
                     } else if (msg.type === 'restart') {
-                        restartGame();
+                        isWaitingOnlineMatch = false;
+                        restartGame(false);
                     } else if (msg.type === 'state') {
                         p2.applyRemoteSnapshot(msg.payload);
                     } else if (msg.type === 'garbage') {
@@ -1755,7 +1826,8 @@
                 });
 
                 this.conn.on('close', () => {
-                    this.updateStatus('相手との通信が切断されました。', 'bg-rose-500');
+                    isWaitingOnlineMatch = true;
+                    this.updateStatus('相手との通信が切断されました。再度マッチングしてください。', 'bg-rose-500');
                     if (this.syncInterval) clearInterval(this.syncInterval);
                 });
             }
@@ -1808,8 +1880,14 @@
             const lobby = document.getElementById('online-lobby');
             if (mode === 'online') {
                 lobby.classList.remove('hidden');
+                // オンラインモードに入った直後は未接続なので試合を待機状態にする
+                isWaitingOnlineMatch = !onlineManager.isConnected();
+                if (isWaitingOnlineMatch) {
+                    onlineManager.updateStatus('マッチングするまで試合は始まりません。「フリーマッチ」または「合言葉」で対戦相手を探してください。', 'bg-amber-400 animate-pulse');
+                }
             } else {
                 lobby.classList.add('hidden');
+                isWaitingOnlineMatch = false;
                 if (prevMode === 'online') {
                     onlineManager.cleanup();
                 }
@@ -1840,7 +1918,7 @@
                 p2Guide.innerHTML = `【オンライン対戦相手】リアルタイム通信同期`;
             }
 
-            restartGame();
+            restartGame(mode === 'online' && !onlineManager.isConnected());
             focusGame();
         }
 
@@ -1855,13 +1933,16 @@
             } else {
                 badge.textContent = '20,000点先取 or 相手窒息で勝利';
             }
-            restartGame();
+            restartGame(currentMode === 'online' && !onlineManager.isConnected());
             focusGame();
         }
 
-        function restartGame() {
+        function restartGame(keepWaiting = false) {
             isGameOver = false;
             isPaused = false;
+            if (!keepWaiting) {
+                isWaitingOnlineMatch = (currentMode === 'online' && !onlineManager.isConnected());
+            }
             lastLoopTime = null;
             soundEngine.tempoMultiplier = 1.0;
             document.getElementById('btn-pause').innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE';
@@ -1876,7 +1957,7 @@
         }
 
         function checkWinConditions() {
-            if (isGameOver) return;
+            if (isGameOver || isWaitingOnlineMatch) return;
 
             if (p1.toppedOut || p2.toppedOut) {
                 const winner = p1.toppedOut ? 'PLAYER 2 / AI 2' : 'PLAYER 1 / AI 1';
@@ -1921,7 +2002,7 @@
                 e.preventDefault();
             }
 
-            if (isPaused || isGameOver) return;
+            if (isPaused || isGameOver || isWaitingOnlineMatch) return;
 
             if (currentMode === 'pvsai' || currentMode === 'online') {
                 if (!p1.isAI && !p1.isRemote) {
@@ -1956,7 +2037,7 @@
         // タッチボタン & 盤面スワイプ・タップ操作
         // ==========================================
         function triggerPlayerAction(playerNum, action) {
-            if (isPaused || isGameOver) return;
+            if (isPaused || isGameOver || isWaitingOnlineMatch) return;
             const engine = playerNum === 1 ? p1 : p2;
             if (engine.isAI || engine.isRemote) return;
 
@@ -2010,7 +2091,7 @@
             let hasDragged = false;
 
             canvas.addEventListener('touchstart', (e) => {
-                if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
+                if (engine.isAI || engine.isRemote || isPaused || isGameOver || isWaitingOnlineMatch) return;
                 if (e.touches.length > 0) {
                     const t = e.touches[0];
                     startX = lastMoveX = t.clientX;
@@ -2021,7 +2102,7 @@
             }, { passive: true });
 
             canvas.addEventListener('touchmove', (e) => {
-                if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
+                if (engine.isAI || engine.isRemote || isPaused || isGameOver || isWaitingOnlineMatch) return;
                 if (e.touches.length > 0) {
                     e.preventDefault();
                     const t = e.touches[0];
@@ -2048,7 +2129,7 @@
             }, { passive: false });
 
             canvas.addEventListener('touchend', (e) => {
-                if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
+                if (engine.isAI || engine.isRemote || isPaused || isGameOver || isWaitingOnlineMatch) return;
                 if (e.changedTouches.length > 0) {
                     const t = e.changedTouches[0];
                     const totalDx = t.clientX - startX;
@@ -2089,13 +2170,21 @@
         document.getElementById('mode-pvsp').addEventListener('click', () => updateGameMode('pvsp'));
         document.getElementById('mode-online').addEventListener('click', () => updateGameMode('online'));
 
+        document.getElementById('btn-free-match').addEventListener('click', () => {
+            restartGame(true);
+            onlineManager.startFreeMatch(0);
+            focusGame();
+        });
+
         document.getElementById('btn-create-room').addEventListener('click', () => {
+            restartGame(true);
             onlineManager.createRoom();
             focusGame();
         });
 
         document.getElementById('btn-join-room').addEventListener('click', () => {
             const code = document.getElementById('input-room-code').value;
+            restartGame(true);
             onlineManager.joinRoom(code);
             focusGame();
         });
@@ -2121,19 +2210,20 @@
         });
 
         document.getElementById('btn-restart').addEventListener('click', () => {
-            restartGame();
+            restartGame(currentMode === 'online' && !onlineManager.isConnected());
             if (currentMode === 'online' && onlineManager.isConnected()) {
                 onlineManager.sendRestart();
             }
         });
         document.getElementById('modal-restart-btn').addEventListener('click', () => {
-            restartGame();
+            restartGame(currentMode === 'online' && !onlineManager.isConnected());
             if (currentMode === 'online' && onlineManager.isConnected()) {
                 onlineManager.sendRestart();
             }
         });
 
         document.getElementById('btn-pause').addEventListener('click', () => {
+            if (isWaitingOnlineMatch) return;
             isPaused = !isPaused;
             const btn = document.getElementById('btn-pause');
             btn.innerHTML = isPaused
@@ -2173,7 +2263,7 @@
             const deltaTime = Math.min(timestamp - lastLoopTime, 100);
             lastLoopTime = timestamp;
 
-            if (!isPaused && !isGameOver) {
+            if (!isPaused && !isGameOver && !isWaitingOnlineMatch) {
                 const maxPending = Math.max(p1.pendingGarbage, p2.pendingGarbage);
                 soundEngine.tempoMultiplier = maxPending >= 8 ? 1.18 : 1.0;
 
