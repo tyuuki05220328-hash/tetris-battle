@@ -1,21 +1,154 @@
-<!-- ... existing code ... -->
-    <title>10x22 2D Tetris Battle - Combo & Garbage Edition</title>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>10x22 2D Tetris Battle - Online & Combo Edition</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PeerJS (サーバー不要のP2Pオンライン対戦用) -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<!-- ... existing code ... -->
-            <button id="mode-pvsp" class="cyber-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #090d16;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .cyber-card {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(56, 189, 248, 0.05);
+            backdrop-filter: blur(12px);
+        }
+        .cyber-btn {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.2));
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #f8fafc;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.15);
+        }
+        .cyber-btn:hover {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.4), rgba(99, 102, 241, 0.4));
+            border-color: #38bdf8;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+        }
+        .cyber-btn:active {
+            transform: translateY(1px);
+        }
+        .cyber-btn-active {
+            background: linear-gradient(135deg, #0284c7, #4f46e5) !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.6) !important;
+        }
+        .ctrl-btn {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 4px 0 #020617, 0 6px 12px rgba(0,0,0,0.4);
+            transition: all 0.08s ease;
+            touch-action: manipulation;
+        }
+        .ctrl-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #020617, 0 2px 6px rgba(0,0,0,0.4);
+        }
+        .drop-btn {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+            border: 1px solid #38bdf8;
+            box-shadow: 0 4px 0 #082f49, 0 6px 14px rgba(2, 132, 199, 0.45);
+        }
+        .drop-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #082f49;
+        }
+        input[type=range] {
+            accent-color: #38bdf8;
+        }
+        .board-wrap {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(56, 189, 248, 0.2);
+            border: 2px solid rgba(56, 189, 248, 0.4);
+            background: #060911;
+            touch-action: none;
+        }
+        @keyframes hardDropShake {
+            0% { transform: translateY(0); }
+            30% { transform: translateY(5px); }
+            70% { transform: translateY(-2px); }
+            100% { transform: translateY(0); }
+        }
+        .shake-board {
+            animation: hardDropShake 0.16s ease-out;
+        }
+        @keyframes calloutPop {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+            20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+            80% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+        }
+        .callout-anim {
+            animation: calloutPop 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-3" tabindex="0">
+
+    <!-- ヘッダー & モード切替 -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 mb-2 cyber-card px-3 py-2 rounded-2xl">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                <i class="fa-solid fa-cubes-stacked text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-orbitron font-black text-base sm:text-xl tracking-wider bg-gradient-to-r from-cyan-300 via-sky-200 to-indigo-300 bg-clip-text text-transparent">
+                    10×22 TETRIS BATTLE
+                </h1>
+                <p class="text-[10px] sm:text-xs text-slate-400 font-bold">オンライン対戦 / 技・RENコンボ / お邪魔攻撃</p>
+            </div>
+        </div>
+
+        <!-- 対戦モード選択ボタン -->
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button id="mode-aivsai" class="cyber-btn cyber-btn-active px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-robot"></i> AI vs AI
+            </button>
+            <button id="mode-pvsai" class="cyber-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-user-astronaut"></i> 1P vs AI
+            </button>
+            <button id="mode-pvsp" class="cyber-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
                 <i class="fa-solid fa-users"></i> 1P vs 2P
             </button>
-            <button id="mode-online" class="cyber-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+            <button id="mode-online" class="cyber-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
                 <i class="fa-solid fa-globe"></i> オンライン対戦
             </button>
             <span class="text-slate-600 mx-0.5">|</span>
-<!-- ... existing code ... -->
-            <button id="btn-restart" class="cyber-btn px-3 py-1.5 rounded-xl text-xs font-bold font-orbitron flex items-center gap-1.5">
+            <button id="rule-score" class="cyber-btn cyber-btn-active px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-trophy text-amber-400"></i> 2万点先取
+            </button>
+            <button id="rule-endless" class="cyber-btn px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-infinity text-emerald-400"></i> エンドレス
+            </button>
+            <button id="btn-bgm" class="cyber-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i id="bgm-icon" class="fa-solid fa-volume-xmark text-slate-400"></i>
+                <span id="bgm-label">BGM OFF</span>
+            </button>
+            <button id="btn-pause" class="cyber-btn px-2.5 py-1.5 rounded-xl text-xs font-bold font-orbitron flex items-center gap-1.5">
+                <i class="fa-solid fa-pause"></i> PAUSE
+            </button>
+            <button id="btn-restart" class="cyber-btn px-2.5 py-1.5 rounded-xl text-xs font-bold font-orbitron flex items-center gap-1.5">
                 <i class="fa-solid fa-rotate-right"></i> RESTART
             </button>
         </div>
@@ -61,15 +194,623 @@
     </div>
 
     <!-- ステータス & AIスピードバー -->
-<!-- ... existing code ... -->
+    <section class="w-full max-w-6xl mx-auto mb-2 cyber-card px-3 py-2 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-trophy"></i> <span id="rule-badge-text">20,000点先取 or 相手窒息で勝利</span>
+            </span>
+            <span class="text-slate-300 hidden md:inline">
+                <i class="fa-solid fa-keyboard text-cyan-400 mr-1"></i>
+                <strong>←→ / AD</strong>: 移動 | <strong>Q / E / W</strong>: 回転 | <strong>Z</strong>: 変更(HOLD) | <strong class="text-amber-300">Space</strong>: ストン落下
+            </span>
+        </div>
+
+        <!-- AIつよさ（難易度） & スピード調整 -->
+        <div class="flex flex-wrap items-center gap-3 ml-auto">
+            <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-700/70">
+                <span class="text-[11px] font-bold text-slate-400 px-1.5"><i class="fa-solid fa-brain text-fuchsia-400 mr-1"></i>AIつよさ:</span>
+                <button data-diff="easy" class="diff-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">よわい</button>
+                <button data-diff="normal" class="diff-btn cyber-btn-active px-2 py-0.5 rounded-lg text-[11px] font-bold text-white">ふつう</button>
+                <button data-diff="hard" class="diff-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">つよい</button>
+                <button data-diff="master" class="diff-btn px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">さいきょう</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <label for="ai-speed-slider" class="text-xs font-bold text-cyan-300 whitespace-nowrap">
+                    <i class="fa-solid fa-gauge-high mr-1"></i>速さ:
+                </label>
+                <input id="ai-speed-slider" type="range" min="1" max="10" value="5" class="w-20 sm:w-28 cursor-pointer">
+                <span id="ai-speed-label" class="font-orbitron font-bold text-xs text-amber-300 w-10 text-right">Lv.5</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- メイン対戦エリア（2プレイヤー並列） -->
+    <main class="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-3 my-auto">
+
+        <!-- ================= PLAYER 1 (LEFT) ================= -->
+        <div id="p1-card" class="cyber-card rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between relative border-cyan-500/30">
+            <!-- プレイヤーヘッダー -->
+            <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/70">
+                <div class="flex items-center gap-2">
+                    <span id="p1-badge" class="px-2 py-0.5 rounded text-[10px] font-black font-orbitron bg-cyan-500/20 text-cyan-400 border border-cyan-400/40">
+                        AI 1
+                    </span>
+                    <span id="p1-combo-badge" class="hidden px-2 py-0.5 rounded text-[11px] font-black font-orbitron bg-amber-500/25 text-amber-300 border border-amber-400/50 animate-pulse">
+                        0 REN
+                    </span>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] text-slate-400 mr-1">SCORE</span>
+                    <span id="p1-score" class="font-orbitron font-black text-lg sm:text-xl text-cyan-300">0</span>
+                </div>
+            </div>
+
+            <!-- 盤面＆サイドパネル -->
+            <div class="flex items-start justify-center gap-2 sm:gap-3 my-auto">
+                <!-- 左サイド: HOLD & お邪魔予告ゲージ -->
+                <div class="flex flex-col items-center gap-2 w-16 sm:w-20">
+                    <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 text-center">
+                        <div class="text-[10px] font-orbitron text-slate-400 mb-1">HOLD [Z]</div>
+                        <canvas id="p1-hold" width="64" height="48" class="mx-auto"></canvas>
+                    </div>
+
+                    <!-- お邪魔予告ゲージ -->
+                    <div class="w-full bg-slate-900/90 border border-rose-500/30 rounded-xl p-1.5 flex flex-col items-center">
+                        <div class="text-[9px] font-bold text-rose-400 mb-1">お邪魔予告</div>
+                        <div class="w-4 h-44 bg-slate-950 rounded-full overflow-hidden border border-slate-800 flex flex-col justify-end p-0.5">
+                            <div id="p1-garbage-bar" class="w-full bg-gradient-to-t from-rose-600 via-orange-500 to-amber-300 rounded-full transition-all duration-200" style="height: 0%;"></div>
+                        </div>
+                        <div id="p1-garbage-count" class="font-orbitron font-bold text-xs text-rose-400 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- 中央: 10x22 メインキャンバス -->
+                <div id="p1-board-wrap" class="board-wrap">
+                    <canvas id="p1-canvas"></canvas>
+                    <!-- 技・コンボ演出テキスト -->
+                    <div id="p1-callout" class="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 text-center z-20 w-full px-2"></div>
+                </div>
+
+                <!-- 右サイド: NEXT & 戦績 -->
+                <div class="flex flex-col items-center gap-2 w-16 sm:w-20">
+                    <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 text-center">
+                        <div class="text-[10px] font-orbitron text-slate-400 mb-1">NEXT</div>
+                        <canvas id="p1-next" width="64" height="48" class="mx-auto"></canvas>
+                    </div>
+
+                    <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-2 text-center space-y-2">
+                        <div>
+                            <div class="text-[9px] text-slate-400">LINES</div>
+                            <div id="p1-lines" class="font-orbitron font-bold text-sm text-slate-200">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400">ATTACK</div>
+                            <div id="p1-sent" class="font-orbitron font-bold text-sm text-amber-400">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400">LEVEL</div>
+                            <div id="p1-level" class="font-orbitron font-bold text-sm text-cyan-400">1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1P 操作ボタン & キーガイド -->
+            <div class="mt-2 pt-2 border-t border-slate-800/80">
+                <div id="p1-controls-info" class="text-[10px] text-center text-slate-400 mb-1.5">
+                    <span id="p1-guide">AI 1 自動操作中（観戦モード）</span>
+                </div>
+                <div id="p1-touch-pad" class="grid grid-cols-6 gap-1.5">
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-slate-200" data-player="1" data-action="left" title="左移動">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-slate-200" data-player="1" data-action="right" title="右移動">
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-cyan-300" data-player="1" data-action="rotL" title="左回転 [Q]">
+                        <i class="fa-solid fa-rotate-left"></i> Q
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-cyan-300" data-player="1" data-action="rotR" title="右回転 [E / W]">
+                        <i class="fa-solid fa-rotate-right"></i> E/W
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-amber-300" data-player="1" data-action="hold" title="ブロック変更 [Z]">
+                        Z:変更
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-slate-200" data-player="1" data-action="soft" title="ソフト落下">
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                    <button class="drop-btn col-span-6 py-2 rounded-xl text-xs font-black text-white tracking-wider flex items-center justify-center gap-1.5" data-player="1" data-action="hard">
+                        <i class="fa-solid fa-angles-down"></i> ストン落下 [Space]
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PLAYER 2 / AI 2 (RIGHT) ================= -->
+        <div id="p2-card" class="cyber-card rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between relative border-fuchsia-500/30">
+            <!-- プレイヤーヘッダー -->
+            <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/70">
+                <div class="flex items-center gap-2">
+                    <span id="p2-badge" class="px-2 py-0.5 rounded text-[10px] font-black font-orbitron bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-400/40">
+                        AI 2
+                    </span>
+                    <span id="p2-combo-badge" class="hidden px-2 py-0.5 rounded text-[11px] font-black font-orbitron bg-amber-500/25 text-amber-300 border border-amber-400/50 animate-pulse">
+                        0 REN
+                    </span>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] text-slate-400 mr-1">SCORE</span>
+                    <span id="p2-score" class="font-orbitron font-black text-lg sm:text-xl text-fuchsia-300">0</span>
+                </div>
+            </div>
+
+            <!-- 盤面＆サイドパネル -->
+            <div class="flex items-start justify-center gap-2 sm:gap-3 my-auto">
+                <!-- 左サイド: HOLD & お邪魔予告ゲージ -->
+                <div class="flex flex-col items-center gap-2 w-16 sm:w-20">
+                    <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 text-center">
+                        <div class="text-[10px] font-orbitron text-slate-400 mb-1">HOLD</div>
+                        <canvas id="p2-hold" width="64" height="48" class="mx-auto"></canvas>
+                    </div>
+
+                    <!-- お邪魔予告ゲージ -->
+                    <div class="w-full bg-slate-900/90 border border-rose-500/30 rounded-xl p-1.5 flex flex-col items-center">
+                        <div class="text-[9px] font-bold text-rose-400 mb-1">お邪魔予告</div>
+                        <div class="w-4 h-44 bg-slate-950 rounded-full overflow-hidden border border-slate-800 flex flex-col justify-end p-0.5">
+                            <div id="p2-garbage-bar" class="w-full bg-gradient-to-t from-rose-600 via-orange-500 to-amber-300 rounded-full transition-all duration-200" style="height: 0%;"></div>
+                        </div>
+                        <div id="p2-garbage-count" class="font-orbitron font-bold text-xs text-rose-400 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- 中央: 10x22 メインキャンバス -->
+                <div id="p2-board-wrap" class="board-wrap">
+                    <canvas id="p2-canvas"></canvas>
+                    <!-- 技・コンボ演出テキスト -->
+                    <div id="p2-callout" class="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 text-center z-20 w-full px-2"></div>
+                </div>
+
+                <!-- 右サイド: NEXT & 戦績 -->
+                <div class="flex flex-col items-center gap-2 w-16 sm:w-20">
+                    <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 text-center">
+                        <div class="text-[10px] font-orbitron text-slate-400 mb-1">NEXT</div>
+                        <canvas id="p2-next" width="64" height="48" class="mx-auto"></canvas>
+                    </div>
+
+                    <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl p-2 text-center space-y-2">
+                        <div>
+                            <div class="text-[9px] text-slate-400">LINES</div>
+                            <div id="p2-lines" class="font-orbitron font-bold text-sm text-slate-200">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400">ATTACK</div>
+                            <div id="p2-sent" class="font-orbitron font-bold text-sm text-amber-400">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400">LEVEL</div>
+                            <div id="p2-level" class="font-orbitron font-bold text-sm text-fuchsia-400">1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2P 操作ボタン & キーガイド -->
+            <div class="mt-2 pt-2 border-t border-slate-800/80">
+                <div id="p2-controls-info" class="text-[10px] text-center text-slate-400 mb-1.5">
+                    <span id="p2-guide">AI 2 自動操作中（観戦モード）</span>
+                </div>
+                <div id="p2-touch-pad" class="grid grid-cols-6 gap-1.5">
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-slate-200" data-player="2" data-action="left">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-slate-200" data-player="2" data-action="right">
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-fuchsia-300" data-player="2" data-action="rotL">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-fuchsia-300" data-player="2" data-action="rotR">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-amber-300" data-player="2" data-action="hold">
+                        変更
+                    </button>
+                    <button class="ctrl-btn py-2.5 rounded-xl text-xs font-bold text-slate-200" data-player="2" data-action="soft">
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                    <button class="drop-btn col-span-6 py-2 rounded-xl text-xs font-black text-white tracking-wider flex items-center justify-center gap-1.5" data-player="2" data-action="hard">
+                        <i class="fa-solid fa-angles-down"></i> ストン落下 [Enter]
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 勝敗リザルトモーダル -->
+    <div id="result-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div class="cyber-card max-w-md w-full rounded-3xl p-6 text-center border-2 border-cyan-400/50 shadow-2xl">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-200 text-slate-900 flex items-center justify-center mx-auto mb-3 text-3xl shadow-lg shadow-amber-500/40">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <h2 id="winner-title" class="font-orbitron font-black text-2xl sm:text-3xl text-amber-300 mb-1">PLAYER 1 WINS!</h2>
+            <p id="winner-reason" class="text-xs sm:text-sm text-slate-300 mb-5">20,000点到達で勝利しました！</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6 text-left bg-slate-900/90 p-3.5 rounded-2xl border border-slate-700/70">
+                <div>
+                    <div class="text-[11px] font-bold text-cyan-400 mb-1">PLAYER 1 / AI 1</div>
+                    <div class="font-orbitron font-black text-lg text-white" id="res-p1-score">0</div>
+                    <div class="text-[11px] text-slate-400">消去: <span id="res-p1-lines">0</span> / 攻撃: <span id="res-p1-sent">0</span></div>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-fuchsia-400 mb-1">PLAYER 2 / AI 2</div>
+                    <div class="font-orbitron font-black text-lg text-white" id="res-p2-score">0</div>
+                    <div class="text-[11px] text-slate-400">消去: <span id="res-p2-lines">0</span> / 攻撃: <span id="res-p2-sent">0</span></div>
+                </div>
+            </div>
+
+            <button id="modal-restart-btn" class="w-full py-3 rounded-2xl font-orbitron font-black text-sm bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/30 transition">
+                PLAY AGAIN (もう一回対戦)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 8bit チップチューンBGM & 効果音エンジン (コロブチカ風)
+        // ==========================================
+        class ChiptuneSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.isPlaying = false;
+                this.timerId = null;
+                this.stepIndex = 0;
+                this.tempoMultiplier = 1.0;
+
+                // コロブチカ風メロディ & ベース (周波数Hz, 長さ[16分音符単位])
+                this.scoreData = [
+                    // 1-2小節
+                    [659.25, 4, 164.81], [493.88, 2, 164.81], [523.25, 2, 164.81], [587.33, 4, 164.81], [523.25, 2, 164.81], [493.88, 2, 164.81],
+                    [440.00, 4, 110.00], [440.00, 2, 110.00], [523.25, 2, 130.81], [659.25, 4, 110.00], [587.33, 2, 110.00], [523.25, 2, 110.00],
+                    // 3-4小節
+                    [493.88, 6, 123.47], [523.25, 2, 123.47], [587.33, 4, 146.83], [659.25, 4, 164.81],
+                    [523.25, 4, 110.00], [440.00, 4, 110.00], [440.00, 4, 110.00], [0, 4, 0],
+                    // 5-6小節
+                    [0, 2, 0], [587.33, 4, 146.83], [698.46, 2, 174.61], [880.00, 4, 146.83], [783.99, 2, 146.83], [698.46, 2, 146.83],
+                    [659.25, 6, 130.81], [523.25, 2, 130.81], [659.25, 4, 130.81], [587.33, 2, 130.81], [523.25, 2, 130.81],
+                    // 7-8小節
+                    [493.88, 4, 123.47], [493.88, 2, 123.47], [523.25, 2, 123.47], [587.33, 4, 146.83], [659.25, 4, 164.81],
+                    [523.25, 4, 110.00], [440.00, 4, 110.00], [440.00, 4, 110.00], [0, 4, 0],
+                    // Bメロ (9-12小節)
+                    [659.25, 8, 164.81], [523.25, 8, 130.81],
+                    [587.33, 8, 146.83], [493.88, 8, 123.47],
+                    [523.25, 8, 130.81], [440.00, 8, 110.00],
+                    [415.30, 8, 103.83], [493.88, 4, 123.47], [0, 4, 0],
+                    // Bメロ後半 (13-16小節)
+                    [659.25, 8, 164.81], [523.25, 8, 130.81],
+                    [587.33, 8, 146.83], [493.88, 8, 123.47],
+                    [523.25, 4, 130.81], [659.25, 4, 164.81], [880.00, 8, 220.00],
+                    [830.61, 12, 207.65], [0, 4, 0]
+                ];
+            }
+
+            ensureContext() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.ensureContext();
+                if (this.isPlaying) {
+                    this.stopBGM();
+                } else {
+                    this.startBGM();
+                }
+                this.updateButtonUI();
+            }
+
+            updateButtonUI() {
+                const btn = document.getElementById('btn-bgm');
+                const icon = document.getElementById('bgm-icon');
+                const label = document.getElementById('bgm-label');
+                if (!btn) return;
+                if (this.isPlaying) {
+                    btn.classList.add('cyber-btn-active');
+                    icon.className = 'fa-solid fa-volume-high text-cyan-300';
+                    label.textContent = 'BGM ON';
+                } else {
+                    btn.classList.remove('cyber-btn-active');
+                    icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                    label.textContent = 'BGM OFF';
+                }
+            }
+
+            startBGM() {
+                this.ensureContext();
+                if (!this.ctx) return;
+                this.isPlaying = true;
+                this.stepIndex = 0;
+                if (this.timerId) clearTimeout(this.timerId);
+                this.scheduleNextNote();
+            }
+
+            stopBGM() {
+                this.isPlaying = false;
+                if (this.timerId) {
+                    clearTimeout(this.timerId);
+                    this.timerId = null;
+                }
+            }
+
+            scheduleNextNote() {
+                if (!this.isPlaying || !this.ctx) return;
+
+                const [leadFreq, units, bassFreq] = this.scoreData[this.stepIndex];
+                const sixteenthSec = (0.115 / this.tempoMultiplier);
+                const durationSec = units * sixteenthSec;
+                const now = this.ctx.currentTime;
+
+                if (leadFreq > 0) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(leadFreq, now);
+
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec * 0.92);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + durationSec * 0.95);
+                }
+
+                if (bassFreq > 0) {
+                    const bassOsc = this.ctx.createOscillator();
+                    const bassGain = this.ctx.createGain();
+                    bassOsc.type = 'triangle';
+                    bassOsc.frequency.setValueAtTime(bassFreq, now);
+
+                    bassGain.gain.setValueAtTime(0.08, now);
+                    bassGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec * 0.85);
+
+                    bassOsc.connect(bassGain);
+                    bassGain.connect(this.ctx.destination);
+                    bassOsc.start(now);
+                    bassOsc.stop(now + durationSec * 0.9);
+                }
+
+                this.stepIndex = (this.stepIndex + 1) % this.scoreData.length;
+                this.timerId = setTimeout(() => this.scheduleNextNote(), durationSec * 1000);
+            }
+
+            playSFX(type) {
+                if (!this.isPlaying || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                if (type === 'move') {
+                    this.playTone(280, 'square', 0.03, 0.03, now);
+                } else if (type === 'rotate') {
+                    this.playTone(480, 'square', 0.04, 0.05, now, 620);
+                } else if (type === 'drop') {
+                    this.playTone(180, 'triangle', 0.09, 0.09, now, 65);
+                } else if (type === 'hold') {
+                    this.playTone(392, 'square', 0.04, 0.05, now);
+                    this.playTone(523.25, 'square', 0.04, 0.06, now + 0.05);
+                } else if (type === 'clear') {
+                    this.playTone(523.25, 'square', 0.06, 0.07, now);
+                    this.playTone(659.25, 'square', 0.06, 0.07, now + 0.06);
+                    this.playTone(783.99, 'square', 0.06, 0.07, now + 0.12);
+                    this.playTone(1046.50, 'square', 0.07, 0.16, now + 0.18);
+                } else if (type === 'tetris') {
+                    [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, idx) => {
+                        this.playTone(f, 'square', 0.07, 0.09, now + idx * 0.05);
+                    });
+                } else if (type === 'gameover') {
+                    [392.00, 369.99, 349.23, 329.63].forEach((f, idx) => {
+                        this.playTone(f, 'sawtooth', 0.06, 0.18, now + idx * 0.16);
+                    });
+                }
+            }
+
+            playTone(freq, waveType, volume, duration, startTime, endFreq = null) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = waveType;
+                osc.frequency.setValueAtTime(freq, startTime);
+                if (endFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+                }
+                gain.gain.setValueAtTime(volume, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+            }
+        }
+
+        const soundEngine = new ChiptuneSoundEngine();
+
+        // ==========================================
+        // 定数 & 10x22 盤面設定
+        // ==========================================
+        const COLS = 10;
+        const ROWS = 22;
+        const BLOCK_SIZE = 21;
+        const TARGET_SCORE = 20000;
+
+        const TETROMINOES = {
+            I: {
+                color: '#06b6d4',
+                light: '#67e8f9',
+                dark: '#0e7490',
+                matrix: [
+                    [0, 0, 0, 0],
+                    [1, 1, 1, 1],
+                    [0, 0, 0, 0],
+                    [0, 0, 0, 0]
+                ]
+            },
+            J: {
+                color: '#3b82f6',
+                light: '#93c5fd',
+                dark: '#1d4ed8',
+                matrix: [
+                    [1, 0, 0],
+                    [1, 1, 1],
+                    [0, 0, 0]
+                ]
+            },
+            L: {
+                color: '#f97316',
+                light: '#fdba74',
+                dark: '#c2410c',
+                matrix: [
+                    [0, 0, 1],
+                    [1, 1, 1],
+                    [0, 0, 0]
+                ]
+            },
+            O: {
+                color: '#eab308',
+                light: '#fde047',
+                dark: '#a16207',
+                matrix: [
+                    [1, 1],
+                    [1, 1]
+                ]
+            },
+            S: {
+                color: '#22c55e',
+                light: '#86efac',
+                dark: '#15803d',
+                matrix: [
+                    [0, 1, 1],
+                    [1, 1, 0],
+                    [0, 0, 0]
+                ]
+            },
+            T: {
+                color: '#a855f7',
+                light: '#d8b4fe',
+                dark: '#7e22ce',
+                matrix: [
+                    [0, 1, 0],
+                    [1, 1, 1],
+                    [0, 0, 0]
+                ]
+            },
+            Z: {
+                color: '#ef4444',
+                light: '#fca5a5',
+                dark: '#b91c1c',
+                matrix: [
+                    [1, 1, 0],
+                    [0, 1, 1],
+                    [0, 0, 0]
+                ]
+            },
+            G: {
+                color: '#64748b',
+                light: '#94a3b8',
+                dark: '#334155',
+                matrix: [[1]]
+            }
+        };
+
+        const PIECE_KEYS = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+
+        const AI_DIFFICULTIES = {
+            easy: {
+                label: 'よわい',
+                heightWeight: -0.25,
+                linesWeight: 0.55,
+                holesWeight: -0.22,
+                bumpinessWeight: -0.08,
+                noise: 1.45,
+                useHold: false
+            },
+            normal: {
+                label: 'ふつう',
+                heightWeight: -0.45,
+                linesWeight: 0.78,
+                holesWeight: -0.52,
+                bumpinessWeight: -0.16,
+                noise: 0.55,
+                useHold: true
+            },
+            hard: {
+                label: 'つよい',
+                heightWeight: -0.58,
+                linesWeight: 0.92,
+                holesWeight: -0.82,
+                bumpinessWeight: -0.22,
+                noise: 0.12,
+                useHold: true
+            },
+            master: {
+                label: 'さいきょう',
+                heightWeight: -0.66,
+                linesWeight: 1.15,
+                holesWeight: -1.05,
+                bumpinessWeight: -0.26,
+                noise: 0.0,
+                useHold: true
+            }
+        };
+
+        let currentMode = 'aivsai';
+        let currentRule = 'score';
+        let currentAIDifficulty = 'normal';
+        let aiSpeedLevel = 5;
+        let isPaused = false;
+        let isGameOver = false;
+
+        // ==========================================
+        // プレイヤークラス (1P / 2P / AI / オンライン相手)
+        // ==========================================
         class PlayerEngine {
             constructor(id, isAI, prefix) {
                 this.id = id;
                 this.isAI = isAI;
-                this.isRemote = false; // オンライン対戦相手（ネットワーク同期）フラグ
+                this.isRemote = false;
                 this.prefix = prefix;
                 this.opponent = null;
-<!-- ... existing code ... -->
+
+                this.canvas = document.getElementById(`${prefix}-canvas`);
+                this.ctx = this.canvas.getContext('2d');
+                this.canvas.width = COLS * BLOCK_SIZE;
+                this.canvas.height = ROWS * BLOCK_SIZE;
+
+                this.nextCanvas = document.getElementById(`${prefix}-next`);
+                this.nextCtx = this.nextCanvas.getContext('2d');
+                this.holdCanvas = document.getElementById(`${prefix}-hold`);
+                this.holdCtx = this.holdCanvas.getContext('2d');
+
+                this.boardWrap = document.getElementById(`${prefix}-board-wrap`);
+                this.scoreEl = document.getElementById(`${prefix}-score`);
+                this.linesEl = document.getElementById(`${prefix}-lines`);
+                this.sentEl = document.getElementById(`${prefix}-sent`);
+                this.levelEl = document.getElementById(`${prefix}-level`);
+                this.comboBadge = document.getElementById(`${prefix}-combo-badge`);
+                this.garbageBar = document.getElementById(`${prefix}-garbage-bar`);
+                this.garbageCountEl = document.getElementById(`${prefix}-garbage-count`);
+                this.calloutEl = document.getElementById(`${prefix}-callout`);
+                this.badge = document.getElementById(`${prefix}-badge`);
+
+                this.reset();
+            }
+
+            setOpponent(opp) {
+                this.opponent = opp;
+            }
+
             setControllerType(isAI, isRemote = false) {
                 this.isAI = isAI;
                 this.isRemote = isRemote;
@@ -92,7 +833,343 @@
                     this.aiStuckCounter = 0;
                 }
             }
-<!-- ... existing code ... -->
+
+            reset() {
+                this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+                this.score = 0;
+                this.lines = 0;
+                this.sentLines = 0;
+                this.level = 1;
+                this.combo = -1;
+                this.b2b = false;
+                this.pendingGarbage = 0;
+                this.toppedOut = false;
+
+                this.bag = [];
+                this.holdPieceType = null;
+                this.canHold = true;
+                this.lastActionWasRotation = false;
+
+                this.dropBeam = null;
+                this.dropTimer = 0;
+                this.aiTimer = 0;
+                this.aiTarget = null;
+                this.aiStuckCounter = 0;
+
+                this.nextPiece = this.createRandomPiece();
+                this.spawnPiece();
+                this.updateUI();
+                this.drawHoldPiece();
+            }
+
+            createRandomPiece() {
+                if (this.bag.length === 0) {
+                    this.bag = [...PIECE_KEYS];
+                    for (let i = this.bag.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]];
+                    }
+                }
+                const type = this.bag.pop();
+                const matrix = TETROMINOES[type].matrix.map(row => [...row]);
+                return {
+                    type,
+                    matrix,
+                    x: Math.floor((COLS - matrix[0].length) / 2),
+                    y: 0
+                };
+            }
+
+            spawnPiece() {
+                this.currentPiece = this.nextPiece;
+                this.nextPiece = this.createRandomPiece();
+                this.canHold = true;
+                this.lastActionWasRotation = false;
+                this.drawNextPiece();
+
+                if (!this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, this.currentPiece.y)) {
+                    this.toppedOut = true;
+                } else if (this.isAI && !this.isRemote) {
+                    this.aiTarget = this.calculateBestMove();
+                    this.aiStuckCounter = 0;
+                }
+            }
+
+            isValidMove(grid, matrix, offsetX, offsetY) {
+                for (let r = 0; r < matrix.length; r++) {
+                    for (let c = 0; c < matrix[r].length; c++) {
+                        if (matrix[r][c]) {
+                            const newX = offsetX + c;
+                            const newY = offsetY + r;
+                            if (newX < 0 || newX >= COLS || newY >= ROWS) return false;
+                            if (newY >= 0 && grid[newY][newX] !== null) return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            rotateMatrix(matrix, dir = 1) {
+                const N = matrix.length;
+                const result = Array.from({ length: N }, () => Array(N).fill(0));
+                for (let r = 0; r < N; r++) {
+                    for (let c = 0; c < N; c++) {
+                        if (dir > 0) {
+                            result[c][N - 1 - r] = matrix[r][c];
+                        } else {
+                            result[N - 1 - c][r] = matrix[r][c];
+                        }
+                    }
+                }
+                return result;
+            }
+
+            moveLeft() {
+                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x - 1, this.currentPiece.y)) {
+                    this.currentPiece.x--;
+                    this.lastActionWasRotation = false;
+                    if (!this.isAI) soundEngine.playSFX('move');
+                    return true;
+                }
+                return false;
+            }
+
+            moveRight() {
+                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x + 1, this.currentPiece.y)) {
+                    this.currentPiece.x++;
+                    this.lastActionWasRotation = false;
+                    if (!this.isAI) soundEngine.playSFX('move');
+                    return true;
+                }
+                return false;
+            }
+
+            rotate(clockwise = true) {
+                if (this.toppedOut || !this.currentPiece) return false;
+                const rotated = this.rotateMatrix(this.currentPiece.matrix, clockwise ? 1 : -1);
+                const kicks = [0, -1, 1, -2, 2];
+                for (const kick of kicks) {
+                    if (this.isValidMove(this.grid, rotated, this.currentPiece.x + kick, this.currentPiece.y)) {
+                        this.currentPiece.matrix = rotated;
+                        this.currentPiece.x += kick;
+                        this.lastActionWasRotation = true;
+                        if (!this.isAI) soundEngine.playSFX('rotate');
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            softDrop() {
+                if (this.toppedOut || !this.currentPiece) return false;
+                if (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, this.currentPiece.y + 1)) {
+                    this.currentPiece.y++;
+                    this.score += 1;
+                    this.lastActionWasRotation = false;
+                    this.updateUI();
+                    return true;
+                } else {
+                    this.lockPiece();
+                    return false;
+                }
+            }
+
+            hardDrop() {
+                if (this.toppedOut || !this.currentPiece) return;
+                const startY = this.currentPiece.y;
+                let dropDist = 0;
+
+                while (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, this.currentPiece.y + 1)) {
+                    this.currentPiece.y++;
+                    dropDist++;
+                }
+
+                if (dropDist > 0) {
+                    this.score += dropDist * 2;
+                    this.lastActionWasRotation = false;
+                    this.dropBeam = {
+                        x: this.currentPiece.x,
+                        startY: startY,
+                        endY: this.currentPiece.y,
+                        matrix: this.currentPiece.matrix,
+                        color: TETROMINOES[this.currentPiece.type].light,
+                        alpha: 0.75
+                    };
+                    this.boardWrap.classList.remove('shake-board');
+                    void this.boardWrap.offsetWidth;
+                    this.boardWrap.classList.add('shake-board');
+                }
+
+                if (!this.isAI) soundEngine.playSFX('drop');
+                this.lockPiece();
+            }
+
+            holdPiece() {
+                if (this.toppedOut || !this.currentPiece || !this.canHold) return false;
+                const currentType = this.currentPiece.type;
+                if (!this.isAI) soundEngine.playSFX('hold');
+
+                if (this.holdPieceType === null) {
+                    this.holdPieceType = currentType;
+                    this.spawnPiece();
+                } else {
+                    const swapType = this.holdPieceType;
+                    this.holdPieceType = currentType;
+                    const matrix = TETROMINOES[swapType].matrix.map(row => [...row]);
+                    this.currentPiece = {
+                        type: swapType,
+                        matrix,
+                        x: Math.floor((COLS - matrix[0].length) / 2),
+                        y: 0
+                    };
+                    if (this.isAI && !this.isRemote) {
+                        this.aiTarget = this.calculateBestMove();
+                        this.aiStuckCounter = 0;
+                    }
+                }
+                this.canHold = false;
+                this.drawHoldPiece();
+                return true;
+            }
+
+            detectTSpin() {
+                if (this.currentPiece.type !== 'T' || !this.lastActionWasRotation) return false;
+                const cx = this.currentPiece.x + 1;
+                const cy = this.currentPiece.y + 1;
+                const corners = [
+                    [cx - 1, cy - 1],
+                    [cx + 1, cy - 1],
+                    [cx - 1, cy + 1],
+                    [cx + 1, cy + 1]
+                ];
+                let blocked = 0;
+                for (const [x, y] of corners) {
+                    if (x < 0 || x >= COLS || y >= ROWS || (y >= 0 && this.grid[y][x] !== null)) {
+                        blocked++;
+                    }
+                }
+                return blocked >= 3;
+            }
+
+            lockPiece() {
+                const isTSpin = this.detectTSpin();
+
+                for (let r = 0; r < this.currentPiece.matrix.length; r++) {
+                    for (let c = 0; c < this.currentPiece.matrix[r].length; c++) {
+                        if (this.currentPiece.matrix[r][c]) {
+                            const gx = this.currentPiece.x + c;
+                            const gy = this.currentPiece.y + r;
+                            if (gy < 0) {
+                                this.toppedOut = true;
+                            } else {
+                                this.grid[gy][gx] = this.currentPiece.type;
+                            }
+                        }
+                    }
+                }
+
+                if (this.toppedOut) {
+                    this.updateUI();
+                    return;
+                }
+
+                let linesCleared = 0;
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    if (this.grid[r].every(cell => cell !== null)) {
+                        this.grid.splice(r, 1);
+                        this.grid.unshift(Array(COLS).fill(null));
+                        linesCleared++;
+                        r++;
+                    }
+                }
+
+                if (linesCleared > 0) {
+                    this.combo++;
+                    this.lines += linesCleared;
+                    this.level = Math.floor(this.lines / 8) + 1;
+
+                    const isPerfectClear = this.grid.every(row => row.every(cell => cell === null));
+                    const isDifficult = (linesCleared === 4 || isTSpin);
+
+                    let basePoints = 0;
+                    let attackLines = 0;
+                    let skillText = '';
+                    let skillColor = 'text-cyan-300';
+
+                    if (isTSpin) {
+                        const tPoints = [0, 800, 1200, 1600];
+                        const tAttack = [0, 2, 4, 6];
+                        basePoints = tPoints[linesCleared] || 1200;
+                        attackLines = tAttack[linesCleared] || 3;
+                        skillText = `T-SPIN ${linesCleared === 1 ? 'SINGLE' : linesCleared === 2 ? 'DOUBLE' : 'TRIPLE'}!`;
+                        skillColor = 'text-fuchsia-300';
+                    } else if (linesCleared === 4) {
+                        basePoints = 800;
+                        attackLines = 4;
+                        skillText = 'TETRIS!!';
+                        skillColor = 'text-cyan-300';
+                    } else if (linesCleared === 3) {
+                        basePoints = 500;
+                        attackLines = 2;
+                        skillText = 'TRIPLE!';
+                        skillColor = 'text-sky-300';
+                    } else if (linesCleared === 2) {
+                        basePoints = 300;
+                        attackLines = 1;
+                        skillText = 'DOUBLE';
+                    } else {
+                        basePoints = 100;
+                        attackLines = 0;
+                    }
+
+                    if (isDifficult && this.b2b) {
+                        basePoints = Math.floor(basePoints * 1.5);
+                        attackLines += 1;
+                        skillText = 'B2B ' + skillText;
+                    }
+                    this.b2b = isDifficult;
+
+                    if (this.combo > 0) {
+                        const renBonus = Math.min(5, Math.floor((this.combo + 1) / 2));
+                        attackLines += renBonus;
+                        basePoints += this.combo * 150;
+                    }
+
+                    if (isPerfectClear) {
+                        basePoints += 2500;
+                        attackLines += 6;
+                        skillText = 'PERFECT CLEAR!!';
+                        skillColor = 'text-amber-300';
+                    }
+
+                    this.score += basePoints * this.level;
+
+                    if (linesCleared === 4 || isTSpin || isPerfectClear) {
+                        soundEngine.playSFX('tetris');
+                    } else {
+                        soundEngine.playSFX('clear');
+                    }
+
+                    if (skillText || this.combo >= 1 || attackLines > 0) {
+                        this.showCallout(skillText, this.combo, attackLines, skillColor);
+                    }
+
+                    if (attackLines > 0) {
+                        this.handleAttackAndOffset(attackLines);
+                    }
+                } else {
+                    this.combo = -1;
+                    if (this.pendingGarbage > 0) {
+                        this.applyPendingGarbage();
+                    }
+                }
+
+                this.updateUI();
+                this.spawnPiece();
+            }
+
             handleAttackAndOffset(attackLines) {
                 if (this.isRemote) return;
                 let remainingAttack = attackLines;
@@ -113,12 +1190,223 @@
                     }
                 }
             }
-<!-- ... existing code ... -->
+
+            receiveGarbage(lines) {
+                this.pendingGarbage = Math.min(18, this.pendingGarbage + lines);
+                this.updateGarbageUI();
+            }
+
+            applyPendingGarbage() {
+                const count = this.pendingGarbage;
+                this.pendingGarbage = 0;
+                this.updateGarbageUI();
+
+                const holeCol = Math.floor(Math.random() * COLS);
+                for (let i = 0; i < count; i++) {
+                    if (this.grid[0].some(cell => cell !== null)) {
+                        this.toppedOut = true;
+                    }
+                    this.grid.shift();
+                    const garbageRow = Array.from({ length: COLS }, (_, c) => (c === holeCol ? null : 'G'));
+                    this.grid.push(garbageRow);
+                }
+            }
+
+            showCallout(skillText, combo, attackLines, colorClass) {
+                let html = '';
+                if (skillText) {
+                    html += `<div class="font-orbitron font-black text-base sm:text-lg ${colorClass} drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">${skillText}</div>`;
+                }
+                if (combo >= 1) {
+                    html += `<div class="font-orbitron font-black text-sm text-amber-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">${combo} REN COMBO!</div>`;
+                }
+                if (attackLines > 0) {
+                    html += `<div class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-rose-600/90 text-white font-bold text-[10px] shadow">お邪魔 +${attackLines}段 攻撃!</div>`;
+                }
+                this.calloutEl.innerHTML = `<div class="callout-anim">${html}</div>`;
+            }
+
+            updateUI() {
+                this.scoreEl.textContent = this.score.toLocaleString();
+                this.linesEl.textContent = this.lines;
+                this.sentEl.textContent = this.sentLines;
+                this.levelEl.textContent = this.level;
+
+                if (this.combo >= 1) {
+                    this.comboBadge.textContent = `${this.combo} REN`;
+                    this.comboBadge.classList.remove('hidden');
+                } else {
+                    this.comboBadge.classList.add('hidden');
+                }
+                this.updateGarbageUI();
+            }
+
+            updateGarbageUI() {
+                const pct = Math.min(100, (this.pendingGarbage / 16) * 100);
+                this.garbageBar.style.height = `${pct}%`;
+                this.garbageCountEl.textContent = this.pendingGarbage;
+            }
+
+            // ==========================================
+            // AI 思考アルゴリズム (4段階難易度対応)
+            // ==========================================
+            calculateBestMove() {
+                if (!this.currentPiece) return null;
+                const diff = AI_DIFFICULTIES[currentAIDifficulty] || AI_DIFFICULTIES.normal;
+
+                const currentBest = this.evaluatePieceBest(this.currentPiece.type, diff);
+
+                if (diff.useHold && this.canHold) {
+                    const holdCandidateType = this.holdPieceType || (this.nextPiece ? this.nextPiece.type : null);
+                    if (holdCandidateType && holdCandidateType !== this.currentPiece.type) {
+                        const holdBest = this.evaluatePieceBest(holdCandidateType, diff);
+                        if (holdBest && currentBest && holdBest.score > currentBest.score + 0.35) {
+                            return { useHold: true };
+                        }
+                    }
+                }
+
+                return currentBest;
+            }
+
+            evaluatePieceBest(pieceType, diff) {
+                let bestScore = -Infinity;
+                let bestPlan = null;
+
+                let testMatrix = TETROMINOES[pieceType].matrix.map(r => [...r]);
+
+                for (let rot = 0; rot < 4; rot++) {
+                    for (let x = -2; x < COLS + 2; x++) {
+                        let y = 0;
+                        if (!this.isValidMove(this.grid, testMatrix, x, y)) continue;
+
+                        while (this.isValidMove(this.grid, testMatrix, x, y + 1)) {
+                            y++;
+                        }
+
+                        const simGrid = this.grid.map(row => [...row]);
+                        let overflow = false;
+                        for (let r = 0; r < testMatrix.length; r++) {
+                            for (let c = 0; c < testMatrix[r].length; c++) {
+                                if (testMatrix[r][c]) {
+                                    if (y + r < 0) overflow = true;
+                                    else simGrid[y + r][x + c] = pieceType;
+                                }
+                            }
+                        }
+                        if (overflow) continue;
+
+                        let evalScore = this.evaluateBoard(simGrid, diff);
+                        if (diff.noise > 0) {
+                            evalScore += (Math.random() - 0.5) * diff.noise;
+                        }
+
+                        if (evalScore > bestScore) {
+                            bestScore = evalScore;
+                            bestPlan = { useHold: false, targetRot: rot, targetX: x, score: evalScore };
+                        }
+                    }
+                    testMatrix = this.rotateMatrix(testMatrix, 1);
+                }
+
+                return bestPlan || { useHold: false, targetRot: 0, targetX: this.currentPiece.x, score: -999 };
+            }
+
+            evaluateBoard(grid, diff) {
+                let completedLines = 0;
+                const cleanGrid = [];
+                for (let r = 0; r < ROWS; r++) {
+                    if (grid[r].every(cell => cell !== null)) {
+                        completedLines++;
+                    } else {
+                        cleanGrid.push(grid[r]);
+                    }
+                }
+                while (cleanGrid.length < ROWS) {
+                    cleanGrid.unshift(Array(COLS).fill(null));
+                }
+
+                const heights = Array(COLS).fill(0);
+                let holes = 0;
+
+                for (let c = 0; c < COLS; c++) {
+                    let blockFound = false;
+                    for (let r = 0; r < ROWS; r++) {
+                        if (cleanGrid[r][c] !== null) {
+                            if (!blockFound) {
+                                heights[c] = ROWS - r;
+                                blockFound = true;
+                            }
+                        } else if (blockFound) {
+                            holes++;
+                        }
+                    }
+                }
+
+                const aggregateHeight = heights.reduce((a, b) => a + b, 0);
+                const maxHeight = Math.max(...heights);
+
+                let bumpiness = 0;
+                for (let c = 0; c < COLS - 1; c++) {
+                    bumpiness += Math.abs(heights[c] - heights[c + 1]);
+                }
+
+                const lineScore = completedLines === 4 ? 7.0 : completedLines === 3 ? 3.2 : completedLines === 2 ? 1.5 : completedLines === 1 ? 0.65 : 0;
+                const dangerPenalty = maxHeight >= 14 ? (maxHeight - 13) * 1.6 : 0;
+
+                return (diff.heightWeight * aggregateHeight) +
+                       (diff.linesWeight * lineScore) +
+                       (diff.holesWeight * holes) +
+                       (diff.bumpinessWeight * bumpiness) -
+                       dangerPenalty;
+            }
+
             stepAI() {
                 if (!this.isAI || this.isRemote || !this.currentPiece || this.toppedOut) return;
 
                 if (!this.aiTarget) {
-<!-- ... existing code ... -->
+                    this.aiTarget = this.calculateBestMove();
+                    if (!this.aiTarget) {
+                        this.hardDrop();
+                        return;
+                    }
+                }
+
+                if (this.aiTarget.useHold) {
+                    this.aiTarget = null;
+                    if (!this.holdPiece()) {
+                        this.aiTarget = this.evaluatePieceBest(this.currentPiece.type, AI_DIFFICULTIES[currentAIDifficulty] || AI_DIFFICULTIES.normal);
+                    }
+                    return;
+                }
+
+                if (this.aiTarget.targetRot > 0) {
+                    this.rotate(true);
+                    this.aiTarget.targetRot--;
+                    return;
+                }
+
+                if (this.currentPiece.x < this.aiTarget.targetX) {
+                    if (!this.moveRight()) {
+                        this.aiStuckCounter++;
+                    }
+                } else if (this.currentPiece.x > this.aiTarget.targetX) {
+                    if (!this.moveLeft()) {
+                        this.aiStuckCounter++;
+                    }
+                } else {
+                    this.aiTarget = null;
+                    this.hardDrop();
+                    return;
+                }
+
+                if (this.aiStuckCounter >= 2) {
+                    this.aiTarget = null;
+                    this.aiStuckCounter = 0;
+                    this.hardDrop();
+                }
+            }
+
             stepGravity() {
                 if (this.toppedOut || !this.currentPiece || this.isRemote) return;
                 if (!this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, this.currentPiece.y + 1)) {
@@ -164,7 +1452,169 @@
                     currentPiece: this.currentPiece
                 };
             }
-<!-- ... existing code ... -->
+
+            // ==========================================
+            // 描画処理
+            // ==========================================
+            drawBlock(ctx, x, y, type, size = BLOCK_SIZE, alpha = 1) {
+                const info = TETROMINOES[type];
+                if (!info) return;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                const px = x * size;
+                const py = y * size;
+
+                ctx.fillStyle = info.color;
+                ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+
+                ctx.fillStyle = info.light;
+                ctx.beginPath();
+                ctx.moveTo(px + 1, py + 1);
+                ctx.lineTo(px + size - 1, py + 1);
+                ctx.lineTo(px + size - 4, py + 4);
+                ctx.lineTo(px + 4, py + 4);
+                ctx.lineTo(px + 4, py + size - 4);
+                ctx.lineTo(px + 1, py + size - 1);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = info.dark;
+                ctx.beginPath();
+                ctx.moveTo(px + size - 1, py + size - 1);
+                ctx.lineTo(px + 1, py + size - 1);
+                ctx.lineTo(px + 4, py + size - 4);
+                ctx.lineTo(px + size - 4, py + size - 4);
+                ctx.lineTo(px + size - 4, py + 4);
+                ctx.lineTo(px + size - 1, py + 1);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            draw() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                ctx.lineWidth = 1;
+                for (let r = 0; r <= ROWS; r++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, r * BLOCK_SIZE);
+                    ctx.lineTo(COLS * BLOCK_SIZE, r * BLOCK_SIZE);
+                    ctx.stroke();
+                }
+                for (let c = 0; c <= COLS; c++) {
+                    ctx.beginPath();
+                    ctx.moveTo(c * BLOCK_SIZE, 0);
+                    ctx.lineTo(c * BLOCK_SIZE, ROWS * BLOCK_SIZE);
+                    ctx.stroke();
+                }
+
+                // デッドライン目安（上から2段目）
+                ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(0, BLOCK_SIZE * 2);
+                ctx.lineTo(COLS * BLOCK_SIZE, BLOCK_SIZE * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // ハードドロップ光の軌跡
+                if (this.dropBeam && this.dropBeam.alpha > 0.02) {
+                    ctx.save();
+                    for (let r = 0; r < this.dropBeam.matrix.length; r++) {
+                        for (let c = 0; c < this.dropBeam.matrix[r].length; c++) {
+                            if (this.dropBeam.matrix[r][c]) {
+                                const bx = (this.dropBeam.x + c) * BLOCK_SIZE;
+                                const byStart = (this.dropBeam.startY + r) * BLOCK_SIZE;
+                                const byEnd = (this.dropBeam.endY + r + 1) * BLOCK_SIZE;
+                                const grad = ctx.createLinearGradient(0, byStart, 0, byEnd);
+                                grad.addColorStop(0, 'rgba(255,255,255,0)');
+                                grad.addColorStop(1, this.dropBeam.color);
+                                ctx.globalAlpha = this.dropBeam.alpha * 0.45;
+                                ctx.fillStyle = grad;
+                                ctx.fillRect(bx + 2, byStart, BLOCK_SIZE - 4, byEnd - byStart);
+                            }
+                        }
+                    }
+                    ctx.restore();
+                    this.dropBeam.alpha *= 0.84;
+                }
+
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (this.grid[r][c]) {
+                            this.drawBlock(ctx, c, r, this.grid[r][c]);
+                        }
+                    }
+                }
+
+                if (this.currentPiece && !this.toppedOut) {
+                    let ghostY = this.currentPiece.y;
+                    while (this.isValidMove(this.grid, this.currentPiece.matrix, this.currentPiece.x, ghostY + 1)) {
+                        ghostY++;
+                    }
+                    for (let r = 0; r < this.currentPiece.matrix.length; r++) {
+                        for (let c = 0; c < this.currentPiece.matrix[r].length; c++) {
+                            if (this.currentPiece.matrix[r][c]) {
+                                this.drawBlock(ctx, this.currentPiece.x + c, ghostY + r, this.currentPiece.type, BLOCK_SIZE, 0.22);
+                            }
+                        }
+                    }
+
+                    for (let r = 0; r < this.currentPiece.matrix.length; r++) {
+                        for (let c = 0; c < this.currentPiece.matrix[r].length; c++) {
+                            if (this.currentPiece.matrix[r][c]) {
+                                this.drawBlock(ctx, this.currentPiece.x + c, this.currentPiece.y + r, this.currentPiece.type);
+                            }
+                        }
+                    }
+                }
+
+                if (this.toppedOut) {
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.font = '900 18px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('TOP OUT!', this.canvas.width / 2, this.canvas.height / 2);
+                }
+            }
+
+            drawMiniPiece(ctx, canvas, type) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (!type) return;
+                const matrix = TETROMINOES[type].matrix;
+                const miniSize = 14;
+                const offsetX = (canvas.width - matrix[0].length * miniSize) / 2;
+                const offsetY = (canvas.height - matrix.length * miniSize) / 2;
+
+                ctx.save();
+                ctx.translate(offsetX, offsetY);
+                for (let r = 0; r < matrix.length; r++) {
+                    for (let c = 0; c < matrix[r].length; c++) {
+                        if (matrix[r][c]) {
+                            this.drawBlock(ctx, c, r, type, miniSize);
+                        }
+                    }
+                }
+                ctx.restore();
+            }
+
+            drawNextPiece() {
+                this.drawMiniPiece(this.nextCtx, this.nextCanvas, this.nextPiece ? this.nextPiece.type : null);
+            }
+
+            drawHoldPiece() {
+                this.drawMiniPiece(this.holdCtx, this.holdCanvas, this.holdPieceType);
+            }
+        }
+
+        // ==========================================
+        // インスタンス初期化 & メインゲームループ
+        // ==========================================
         const p1 = new PlayerEngine(1, true, 'p1');
         const p2 = new PlayerEngine(2, true, 'p2');
         p1.setOpponent(p2);
@@ -239,7 +1689,7 @@
 
                 this.peer.on('error', (err) => {
                     if (err.type === 'unavailable-id') {
-                        this.createRoom(); // ID重複時は再生成
+                        this.createRoom();
                     } else {
                         this.updateStatus(`接続エラー: ${err.type}`, 'bg-rose-500');
                     }
@@ -312,7 +1762,6 @@
 
             startSyncLoop() {
                 if (this.syncInterval) clearInterval(this.syncInterval);
-                // 1秒間に15回、自分の盤面状態を相手に送信
                 this.syncInterval = setInterval(() => {
                     if (this.isConnected() && currentMode === 'online') {
                         this.conn.send({
@@ -339,7 +1788,14 @@
         const onlineManager = new OnlineMatchManager();
 
         let lastLoopTime = null;
-<!-- ... existing code ... -->
+
+        function focusGame() {
+            if (document.activeElement && document.activeElement.tagName !== 'INPUT') {
+                document.activeElement.blur();
+            }
+            document.body.focus();
+        }
+
         function updateGameMode(mode) {
             const prevMode = currentMode;
             currentMode = mode;
@@ -387,7 +1843,84 @@
             restartGame();
             focusGame();
         }
-<!-- ... existing code ... -->
+
+        function updateGameRule(rule) {
+            currentRule = rule;
+            document.getElementById('rule-score').classList.toggle('cyber-btn-active', rule === 'score');
+            document.getElementById('rule-endless').classList.toggle('cyber-btn-active', rule === 'endless');
+
+            const badge = document.getElementById('rule-badge-text');
+            if (rule === 'endless') {
+                badge.textContent = 'エンドレスモード（窒息するまでお邪魔バトル！）';
+            } else {
+                badge.textContent = '20,000点先取 or 相手窒息で勝利';
+            }
+            restartGame();
+            focusGame();
+        }
+
+        function restartGame() {
+            isGameOver = false;
+            isPaused = false;
+            lastLoopTime = null;
+            soundEngine.tempoMultiplier = 1.0;
+            document.getElementById('btn-pause').innerHTML = '<i class="fa-solid fa-pause"></i> PAUSE';
+            document.getElementById('result-modal').classList.add('hidden');
+            document.getElementById('result-modal').classList.remove('flex');
+
+            p1.reset();
+            p2.reset();
+            if (p1.isAI && !p1.isRemote) p1.aiTarget = p1.calculateBestMove();
+            if (p2.isAI && !p2.isRemote) p2.aiTarget = p2.calculateBestMove();
+            focusGame();
+        }
+
+        function checkWinConditions() {
+            if (isGameOver) return;
+
+            if (p1.toppedOut || p2.toppedOut) {
+                const winner = p1.toppedOut ? 'PLAYER 2 / AI 2' : 'PLAYER 1 / AI 1';
+                triggerGameOver(winner, '相手が上まで積み上がり窒息しました！');
+                return;
+            }
+
+            if (currentRule === 'score' && (p1.score >= TARGET_SCORE || p2.score >= TARGET_SCORE)) {
+                const winner = p1.score >= TARGET_SCORE ? 'PLAYER 1 / AI 1' : 'PLAYER 2 / AI 2';
+                triggerGameOver(winner, `${TARGET_SCORE.toLocaleString()}点に先に到達しました！`);
+            }
+        }
+
+        function triggerGameOver(winnerName, reason) {
+            isGameOver = true;
+            soundEngine.playSFX('gameover');
+            document.getElementById('winner-title').textContent = `${winnerName} WINS!`;
+            document.getElementById('winner-reason').textContent = reason;
+            document.getElementById('res-p1-score').textContent = p1.score.toLocaleString();
+            document.getElementById('res-p1-lines').textContent = p1.lines;
+            document.getElementById('res-p1-sent').textContent = p1.sentLines;
+            document.getElementById('res-p2-score').textContent = p2.score.toLocaleString();
+            document.getElementById('res-p2-lines').textContent = p2.lines;
+            document.getElementById('res-p2-sent').textContent = p2.sentLines;
+
+            const modal = document.getElementById('result-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // ==========================================
+        // キーボード操作イベント
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                return;
+            }
+
+            const code = e.code;
+            const preventCodes = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyQ', 'KeyE', 'KeyW', 'KeyZ'];
+            if (preventCodes.includes(code)) {
+                e.preventDefault();
+            }
+
             if (isPaused || isGameOver) return;
 
             if (currentMode === 'pvsai' || currentMode === 'online') {
@@ -401,42 +1934,161 @@
                     else if (code === 'Space') p1.hardDrop();
                 }
             } else if (currentMode === 'pvsp') {
-<!-- ... existing code ... -->
-                btn.addEventListener('pointerdown', (e) => {
-                    e.preventDefault();
-                    focusGame();
-                    if (engine.isAI || engine.isRemote) return;
-                    fn();
+                if (code === 'KeyA') p1.moveLeft();
+                else if (code === 'KeyD') p1.moveRight();
+                else if (code === 'KeyS') p1.softDrop();
+                else if (code === 'KeyQ') p1.rotate(false);
+                else if (code === 'KeyE' || code === 'KeyW') p1.rotate(true);
+                else if (code === 'KeyZ' || code === 'KeyC') p1.holdPiece();
+                else if (code === 'Space') p1.hardDrop();
 
-                    if (repeatable) {
-                        clearRepeat();
-                        repeatTimer = setTimeout(() => {
-                            repeatInterval = setInterval(() => {
-                                if (!engine.isAI && !engine.isRemote) fn();
-                            }, 65);
-                        }, 180);
-                    }
-                });
-<!-- ... existing code ... -->
+                if (code === 'ArrowLeft') p2.moveLeft();
+                else if (code === 'ArrowRight') p2.moveRight();
+                else if (code === 'ArrowDown') p2.softDrop();
+                else if (code === 'KeyN') p2.rotate(false);
+                else if (code === 'KeyM' || code === 'ArrowUp') p2.rotate(true);
+                else if (code === 'ShiftRight' || code === 'Slash') p2.holdPiece();
+                else if (code === 'Enter') p2.hardDrop();
+            }
+        });
+
+        // ==========================================
+        // タッチボタン & 盤面スワイプ・タップ操作
+        // ==========================================
+        function triggerPlayerAction(playerNum, action) {
+            if (isPaused || isGameOver) return;
+            const engine = playerNum === 1 ? p1 : p2;
+            if (engine.isAI || engine.isRemote) return;
+
+            if (action === 'left') engine.moveLeft();
+            else if (action === 'right') engine.moveRight();
+            else if (action === 'rotL') engine.rotate(false);
+            else if (action === 'rotR') engine.rotate(true);
+            else if (action === 'hold') engine.holdPiece();
+            else if (action === 'soft') engine.softDrop();
+            else if (action === 'hard') engine.hardDrop();
+        }
+
+        document.querySelectorAll('[data-player]').forEach(btn => {
+            const pNum = parseInt(btn.getAttribute('data-player'), 10);
+            const act = btn.getAttribute('data-action');
+            const repeatable = (act === 'left' || act === 'right' || act === 'soft');
+            let repeatTimer = null;
+            let repeatInterval = null;
+
+            const clearRepeat = () => {
+                if (repeatTimer) { clearTimeout(repeatTimer); repeatTimer = null; }
+                if (repeatInterval) { clearInterval(repeatInterval); repeatInterval = null; }
+            };
+
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                focusGame();
+                triggerPlayerAction(pNum, act);
+
+                if (repeatable) {
+                    clearRepeat();
+                    repeatTimer = setTimeout(() => {
+                        repeatInterval = setInterval(() => {
+                            triggerPlayerAction(pNum, act);
+                        }, 65);
+                    }, 180);
+                }
+            });
+
+            btn.addEventListener('pointerup', clearRepeat);
+            btn.addEventListener('pointerleave', clearRepeat);
+            btn.addEventListener('pointercancel', clearRepeat);
+        });
+
+        function setupBoardTouchGestures(canvas, engine) {
+            let startX = 0;
+            let startY = 0;
+            let lastMoveX = 0;
+            let lastMoveY = 0;
+            let startTime = 0;
+            let hasDragged = false;
+
             canvas.addEventListener('touchstart', (e) => {
                 if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
                 if (e.touches.length > 0) {
-<!-- ... existing code ... -->
+                    const t = e.touches[0];
+                    startX = lastMoveX = t.clientX;
+                    startY = lastMoveY = t.clientY;
+                    startTime = performance.now();
+                    hasDragged = false;
+                }
+            }, { passive: true });
+
             canvas.addEventListener('touchmove', (e) => {
                 if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
                 if (e.touches.length > 0) {
-<!-- ... existing code ... -->
+                    e.preventDefault();
+                    const t = e.touches[0];
+                    const dx = t.clientX - lastMoveX;
+                    const dy = t.clientY - lastMoveY;
+                    const stepThreshold = 20;
+
+                    if (Math.abs(dx) >= stepThreshold) {
+                        const steps = Math.trunc(dx / stepThreshold);
+                        for (let i = 0; i < Math.abs(steps); i++) {
+                            if (steps > 0) engine.moveRight();
+                            else engine.moveLeft();
+                        }
+                        lastMoveX += steps * stepThreshold;
+                        hasDragged = true;
+                    }
+
+                    if (dy >= 24) {
+                        engine.softDrop();
+                        lastMoveY += 24;
+                        hasDragged = true;
+                    }
+                }
+            }, { passive: false });
+
             canvas.addEventListener('touchend', (e) => {
                 if (engine.isAI || engine.isRemote || isPaused || isGameOver) return;
                 if (e.changedTouches.length > 0) {
-<!-- ... existing code ... -->
-        // モード・システムボタン
+                    const t = e.changedTouches[0];
+                    const totalDx = t.clientX - startX;
+                    const totalDy = t.clientY - startY;
+                    const elapsed = performance.now() - startTime;
+
+                    if (totalDy < -45 && Math.abs(totalDy) > Math.abs(totalDx)) {
+                        engine.holdPiece();
+                        return;
+                    }
+
+                    if (totalDy > 60 && elapsed < 260 && Math.abs(totalDy) > Math.abs(totalDx)) {
+                        engine.hardDrop();
+                        return;
+                    }
+
+                    if (!hasDragged && Math.abs(totalDx) < 15 && Math.abs(totalDy) < 15) {
+                        const rect = canvas.getBoundingClientRect();
+                        const tapX = t.clientX - rect.left;
+                        if (tapX < rect.width * 0.42) {
+                            engine.rotate(false);
+                        } else {
+                            engine.rotate(true);
+                        }
+                    }
+                }
+            }, { passive: true });
+        }
+
+        setupBoardTouchGestures(p1.canvas, p1);
+        setupBoardTouchGestures(p2.canvas, p2);
+
+        // ==========================================
+        // UI イベントバインド
+        // ==========================================
         document.getElementById('mode-aivsai').addEventListener('click', () => updateGameMode('aivsai'));
         document.getElementById('mode-pvsai').addEventListener('click', () => updateGameMode('pvsai'));
         document.getElementById('mode-pvsp').addEventListener('click', () => updateGameMode('pvsp'));
         document.getElementById('mode-online').addEventListener('click', () => updateGameMode('online'));
 
-        // オンラインロビー操作ボタン
         document.getElementById('btn-create-room').addEventListener('click', () => {
             onlineManager.createRoom();
             focusGame();
@@ -474,4 +2126,90 @@
                 onlineManager.sendRestart();
             }
         });
-<!-- ... existing code ... -->
+        document.getElementById('modal-restart-btn').addEventListener('click', () => {
+            restartGame();
+            if (currentMode === 'online' && onlineManager.isConnected()) {
+                onlineManager.sendRestart();
+            }
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            isPaused = !isPaused;
+            const btn = document.getElementById('btn-pause');
+            btn.innerHTML = isPaused
+                ? '<i class="fa-solid fa-play"></i> RESUME'
+                : '<i class="fa-solid fa-pause"></i> PAUSE';
+            focusGame();
+        });
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentAIDifficulty = btn.getAttribute('data-diff');
+                document.querySelectorAll('.diff-btn').forEach(b => {
+                    b.classList.remove('cyber-btn-active', 'text-white');
+                    b.classList.add('text-slate-300');
+                });
+                btn.classList.add('cyber-btn-active', 'text-white');
+                btn.classList.remove('text-slate-300');
+
+                if (p1.isAI && !p1.isRemote) p1.aiTarget = p1.calculateBestMove();
+                if (p2.isAI && !p2.isRemote) p2.aiTarget = p2.calculateBestMove();
+                focusGame();
+            });
+        });
+
+        const speedSlider = document.getElementById('ai-speed-slider');
+        const speedLabel = document.getElementById('ai-speed-label');
+        speedSlider.addEventListener('input', (e) => {
+            aiSpeedLevel = parseInt(e.target.value, 10);
+            speedLabel.textContent = `Lv.${aiSpeedLevel}`;
+        });
+
+        // ==========================================
+        // メインアニメーションループ
+        // ==========================================
+        function gameLoop(timestamp) {
+            if (lastLoopTime === null) lastLoopTime = timestamp;
+            const deltaTime = Math.min(timestamp - lastLoopTime, 100);
+            lastLoopTime = timestamp;
+
+            if (!isPaused && !isGameOver) {
+                const maxPending = Math.max(p1.pendingGarbage, p2.pendingGarbage);
+                soundEngine.tempoMultiplier = maxPending >= 8 ? 1.18 : 1.0;
+
+                const aiStepInterval = Math.max(22, 260 - (aiSpeedLevel * 24));
+                const gravityInterval = Math.max(120, 750 - (p1.level * 45));
+
+                [p1, p2].forEach(player => {
+                    if (player.isRemote) return;
+                    player.dropTimer += deltaTime;
+                    if (player.dropTimer >= gravityInterval) {
+                        player.dropTimer = 0;
+                        player.stepGravity();
+                    }
+
+                    if (player.isAI) {
+                        player.aiTimer += deltaTime;
+                        if (player.aiTimer >= aiStepInterval) {
+                            player.aiTimer = 0;
+                            player.stepAI();
+                        }
+                    }
+                });
+
+                checkWinConditions();
+            }
+
+            p1.draw();
+            p2.draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            focusGame();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
